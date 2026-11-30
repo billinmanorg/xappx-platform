@@ -52,6 +52,13 @@ export const QUALIFY_LIMITS = {
   years: { min: 0, max: 200 },
 } as const;
 
+/** Results estimator (after the qualifier): slider ranges and the typed-number caps, as on the reference. */
+export const RESULT_LIMITS = {
+  desk: { min: 0, max: 500, typedMax: 100_000 },
+  nonDesk: { min: 0, max: 500, typedMax: 100_000 },
+  years: { min: 0, max: 50, typedMax: 200 },
+} as const;
+
 /** Home estimator industries, matching the live reference as of 2026-11-28. */
 export const HOME_INDUSTRIES: { id: HomeIndustry; label: string }[] = [
   { id: "legal", label: "Legal" },

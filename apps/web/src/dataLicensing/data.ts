@@ -1,66 +1,151 @@
-// Copy and option lists for /data-licensing, taken from the build brief's
-// XAPPX draft text (not from the public reference). Owner-approved copy can be
-// mapped onto these same slots later.
+// Copy for /data-licensing: an exact copy of the public reference journey with
+// the brand changed to XAPPX (Bill, 2026-11-30: "want an exact copy with the
+// brand change"). Captured from the reference on 2026-11-30.
 
-export const NOTICE_VERSION = "2026-11-25";
+export const NOTICE_VERSION = "2026-11-30";
 export const CONTACT_EMAIL = "info.xappx@gmail.com";
+export const BRAND = "XAPPX";
 
-export const BENEFITS = [
-  { title: "Keep your originals.", body: "This does not replace your existing systems." },
-  { title: "Agree on what is shared.", body: "The information and safeguards are agreed before any transfer." },
-  { title: "Review potential compensation.", body: "If a proposal is made, review the amount and terms before deciding." },
-];
+export const HERO = {
+  pill: "💡 How is this possible?",
+  title: "AI companies will pay you — in cash — for a copy of your business data.",
+  body: "AI needs real-world business data to train on: real emails, real deals, real workflows. Your company already produces this every single day. We help you sell a de-identified, filtered copy of your historical records — you keep the originals, you keep operating, nothing changes.",
+  points: [
+    { b: "You keep everything.", t: "Your systems, your clients, your records stay exactly where they are." },
+    { b: "We buy a filtered copy.", t: "Names, personal details, and sensitive info are stripped out before anything leaves." },
+    { b: "You get paid — once.", t: "A one-time payment, often $100K to $5M, delivered to your business bank account." },
+  ],
+  jump: "↓ See what yours is worth",
+  headerCta: "See what my data is worth",
+};
 
-export const PROCESS = [
-  { title: "Check initial fit.", body: "Tell us about your business in five questions." },
-  { title: "Describe your systems.", body: "Share what kinds of records are available, not the records themselves." },
-  { title: "Review any proposal.", body: "Decide only after you understand the scope, safeguards and terms." },
-];
+export const ESTIMATOR = {
+  title: "Your business data could be worth $100K–$5M.",
+  body: "AI companies pay for your operational business history. Find out what yours is worth in 60 seconds — free, no commitment.",
+  badges: ["US-based", "Fully private", "No obligation"],
+  kicker: "FREE ESTIMATE",
+  cardTitle: "See what your business data is worth",
+  industry: "Industry",
+  desk: "Desk employees",
+  nonDesk: "Non-desk / field staff",
+  years: "Years of operating history",
+  rangeLabel: "ESTIMATED ONE-TIME RANGE",
+  rangeNote: "Modeled estimate · rounded to the nearest $10K",
+  cta: "See if we qualify →",
+  ctaNote: "Takes 60 seconds · no files, no logins",
+};
 
-export const CATEGORIES = ["Email", "Documents", "Chat", "Calls", "CRM", "Billing"];
+export const HOW = {
+  title: "How it works",
+  sub: "Three simple steps. Under a minute to find out.",
+  steps: [
+    { icon: "🛡️", title: "Answer 5 quick questions", body: "Takes under a minute. We confirm the basics." },
+    { icon: "📄", title: "Review your offer", body: "We give you a formal number — no surprises." },
+    { icon: "💵", title: "Get paid", body: "We handle the de-identified data copy. Your records stay yours." },
+  ],
+};
+
+export const DATA = {
+  title: "What data we buy",
+  sub: "Six categories. Most companies already have five or six connected.",
+  tiles: [["📧", "Email"], ["📁", "Documents"], ["💬", "Chat"], ["📞", "Calls"], ["🤝", "CRM"], ["💰", "Billing"]] as [string, string][],
+};
 
 export const FAQ: { q: string; a: string }[] = [
-  { q: "What is a data license?", a: "An agreement grants defined rights to use an approved copy of eligible records. Your business keeps its originals." },
-  { q: "Who may qualify?", a: "US businesses with operating history and rights to the records. Screening does not guarantee acceptance." },
-  { q: "What could we earn?", a: "The estimate is illustrative. Any offer depends on the records, rights, quality, relevance and buyer review." },
-  { q: "How is privacy handled?", a: "Before any transfer, review what will be excluded, what safeguards apply and who would be allowed to receive it." },
-  { q: "Do I need to send files or log in?", a: "No. This inquiry only asks you to describe your business and systems." },
-  { q: "Why is this data valuable?", a: "Historical records can help AI developers learn how real business workflows operate. Confirm permitted uses in any proposed agreement." },
-  { q: "Do I keep running my business as usual?", a: "The inquiry does not change how you operate or require you to give up your original records." },
-  { q: "How long does it take?", a: "You can start with the short check. Review and any later licensing timeline depend on the scope and agreement." },
-  { q: "Is it binding?", a: "No. Submitting an inquiry does not grant a license or authorize data access." },
-  { q: "Who handles the inquiry?", a: "XAPPX reviews it first. Before proceeding, ask who would receive the records, how they could use them and whether any onward sharing is permitted." },
+  { q: "What's a data partnership?", a: `${BRAND} Data Licensing is a partnership program for established US businesses. If your company has years of operational history across the tools you use every day, that connected record has real value — and our data partner network is willing to pay a one-time fee, often in the six or seven figures, to license a de-identified copy of it.` },
+  { q: "Who qualifies?", a: "US-based companies with at least 2 years of operating history. Minimum desk-employee thresholds vary by industry: 5+ for real estate, 5+ for small businesses, 6+ for law firms, 10+ for medical / accounting / finance, 30+ for other industries. If you own (or mostly own) the records, you qualify to apply." },
+  { q: "How much could my company earn?", a: "Deals typically land between $100K and $5M depending on size, industry, record depth, and system coverage. The calculator above gives you a modeled range in seconds." },
+  { q: "Will my data stay private?", a: "Yes. Nothing is shared without a signed agreement. When a deal moves forward, data is de-identified before it leaves your systems — company names, client names, and other identifiers are stripped." },
+  { q: "Do I have to send files or logins now?", a: "No. The intake form only asks what systems you run on and roughly how much is in them. No files, no credentials — ever at this stage." },
+  { q: "Why is this valuable?", a: "What makes a company valuable is the connected record: proposals, jobs, emails, calls, workpapers, invoices — all tied to the same engagements over years. That pattern is scarce and worth paying for." },
+  { q: "Do I keep operating my business normally?", a: "Yes. This is a license on a de-identified copy of historical records. You keep your systems, your clients, and your business." },
+  { q: "How long does the process take?", a: "Qualification: 2 minutes. Intake: 30–45 minutes. Review and offer: typically 1–3 weeks. Final delivery of the agreed-copy: coordinated after signing." },
+  { q: "Is this binding?", a: "Nothing on this site is binding. Submitting the intake tells us how to prepare an offer. You review, negotiate, and only sign if the terms work." },
+  { q: "Who's behind this?", a: `${BRAND} Data Licensing is an ${BRAND} initiative. We partner with established data-licensing operators to source the right companies and make the process straightforward.` },
 ];
 
-/** Systems offered as selectable cards (plus search over the same list). */
-export const SYSTEMS: { id: string; label: string; kind: string }[] = [
-  { id: "gmail", label: "Gmail / Google Workspace", kind: "Email" },
-  { id: "m365", label: "Microsoft 365 / Outlook", kind: "Email" },
-  { id: "slack", label: "Slack", kind: "Chat" },
-  { id: "teams", label: "Microsoft Teams", kind: "Chat" },
-  { id: "salesforce", label: "Salesforce", kind: "CRM" },
-  { id: "hubspot", label: "HubSpot", kind: "CRM" },
-  { id: "gdrive", label: "Google Drive", kind: "Documents" },
-  { id: "dropbox", label: "Dropbox", kind: "Documents" },
-  { id: "sharepoint", label: "SharePoint / OneDrive", kind: "Documents" },
-  { id: "zoom", label: "Zoom / call recordings", kind: "Calls" },
-  { id: "ringcentral", label: "RingCentral / phone system", kind: "Calls" },
-  { id: "quickbooks", label: "QuickBooks", kind: "Billing" },
-  { id: "xero", label: "Xero", kind: "Billing" },
-  { id: "stripe", label: "Stripe", kind: "Billing" },
-  { id: "zendesk", label: "Zendesk / help desk", kind: "Chat" },
-  { id: "notion", label: "Notion / Confluence", kind: "Documents" },
+export const CLOSE = { title: "Ready to see if you qualify?", sub: "Takes under a minute.", cta: "Start now →" };
+export const FOOTER_NOTE = "Confidential. We never collect raw data at this stage.";
+
+export const QUALIFY = {
+  title: `See if ${BRAND} is a fit`,
+  sub: "Five quick questions. US-only right now. No contact details needed yet.",
+  q1: "1. What is your primary industry?",
+  q2: "2. Country",
+  q2Value: "🇺🇸 United States",
+  q2Note: "We're currently US-only.",
+  q3: "3. How many full-time desk employees?",
+  q3Note: "People who use your systems every day — email, chat, docs, CRM.",
+  q4: "4. Years of operating history",
+  q5: "5. Do you own your business records?",
+  rights: [{ id: "yes", label: "Yes" }, { id: "partly", label: "Partly" }, { id: "no", label: "No, held for clients / licensed" }],
+  cta: "See my estimate",
+};
+
+export const ESTIMATE = {
+  banner: "✅ You look like a great fit. Here's your estimated range.",
+  title: "Your preliminary estimate",
+  sub: "This is a modeled range, not an offer. The intake form on the next step is what our partner prices against.",
+  industry: "Industry",
+  desk: "Full-time desk employees",
+  nonDesk: "Non-desk / field staff",
+  years: "Years of operating history",
+  rangeLabel: "ESTIMATED ONE-TIME RANGE",
+  rangeNote: "Rounded to the nearest $10K · US-only",
+  driversTitle: "What moves this up",
+  drivers: [
+    ["More desk employees.", "More operators = richer records."],
+    ["More operating years.", "Depth of history compounds value."],
+    ["Legal / medical / accounting / finance.", "Specialist industries carry a 1.3× multiplier."],
+    ["More connected systems.", "Email + CRM + docs + calls + billing all tied to the same engagements."],
+    ["You own the records.", "Clean ownership = higher offers."],
+  ] as [string, string][],
+  cta: "Looks like a fit — continue to full intake",
+  ctaNote: "The intake form takes 30–45 minutes. You can save progress in your browser if you need to come back to it.",
+};
+
+/** Systems offered on the intake, in the reference's order: 8 common, then 20 more. */
+export const SYSTEMS: { id: string; mark: string; label: string; kind: string; common: boolean }[] = [
+  { id: "gmail", mark: "M", label: "Gmail", kind: "Email & chat", common: true },
+  { id: "outlook", mark: "O", label: "Outlook (M365)", kind: "Email & chat", common: true },
+  { id: "slack", mark: "S", label: "Slack", kind: "Chat", common: true },
+  { id: "teams", mark: "T", label: "Microsoft Teams", kind: "Chat", common: true },
+  { id: "salesforce", mark: "SF", label: "Salesforce", kind: "CRM", common: true },
+  { id: "hubspot", mark: "H", label: "HubSpot", kind: "CRM & marketing", common: true },
+  { id: "gdrive", mark: "G", label: "Google Drive", kind: "File storage", common: true },
+  { id: "dropbox", mark: "D", label: "Dropbox", kind: "File storage", common: true },
+  { id: "onedrive", mark: "OD", label: "OneDrive / SharePoint", kind: "File storage", common: false },
+  { id: "quickbooks", mark: "qb", label: "QuickBooks", kind: "Finance & accounting", common: false },
+  { id: "xero", mark: "X", label: "Xero", kind: "Finance & accounting", common: false },
+  { id: "netsuite", mark: "NS", label: "NetSuite", kind: "Finance & accounting", common: false },
+  { id: "shopify", mark: "Sh", label: "Shopify", kind: "E-commerce", common: false },
+  { id: "zendesk", mark: "Z", label: "Zendesk", kind: "Support & ticketing", common: false },
+  { id: "intercom", mark: "I", label: "Intercom", kind: "Support & chat", common: false },
+  { id: "jira", mark: "J", label: "Jira", kind: "Project management", common: false },
+  { id: "asana", mark: "A", label: "Asana", kind: "Project management", common: false },
+  { id: "monday", mark: "m", label: "monday.com", kind: "Project management", common: false },
+  { id: "notion", mark: "N", label: "Notion", kind: "Docs & wiki", common: false },
+  { id: "confluence", mark: "C", label: "Confluence", kind: "Docs & wiki", common: false },
+  { id: "github", mark: "Gh", label: "GitHub", kind: "Code & engineering", common: false },
+  { id: "gitlab", mark: "Gl", label: "GitLab", kind: "Code & engineering", common: false },
+  { id: "zoom", mark: "Zm", label: "Zoom", kind: "Calls & meetings", common: false },
+  { id: "gong", mark: "Gn", label: "Gong", kind: "Calls & meetings", common: false },
+  { id: "ringcentral", mark: "R", label: "RingCentral", kind: "Calls & meetings", common: false },
+  { id: "stripe", mark: "St", label: "Stripe", kind: "Payments & finance", common: false },
+  { id: "adp", mark: "ad", label: "ADP", kind: "Payroll & HR", common: false },
+  { id: "gusto", mark: "Gu", label: "Gusto", kind: "Payroll & HR", common: false },
 ];
 
-export const DATA_TYPES = ["Email", "Documents", "Chat", "Calls", "CRM", "Billing", "Other"];
-export const COUNT_UNITS = ["messages", "threads", "documents", "files", "calls", "hours of recordings", "records", "invoices"];
-export const COVERAGE = ["All", "Partial", "Excluded"] as const;
-export const OWNERSHIP_TYPES = ["Privately held", "Partnership", "Franchise", "Nonprofit", "Public company", "Other"];
-export const DECISION_ROLES = ["Owner / founder", "Executive", "Manager", "Other"];
-export const RIGHTS_KNOWN = ["Yes, we own these records", "Mostly, with some exceptions", "Unsure", "No"];
-export const RESTRICTIONS = ["None known", "Some contracts restrict sharing", "Unsure"];
-export const RETENTION = ["Kept indefinitely", "Auto-deleted after a period", "Mixed", "Unsure"];
-export const SENSITIVE_FLAGS = ["Health information", "Financial account details", "Information about minors", "Biometric data", "None of these", "Unsure"];
-export const REVENUE_RANGES = ["Prefer not to say", "Under $1M", "$1M to $5M", "$5M to $25M", "$25M to $100M", "Over $100M"];
-export const OPERATING_STATUS = ["Operating", "Winding down", "Closed", "Acquired / merged"];
-export const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
+export const NOT_SURE = "Not sure yet";
+export const US_DOMICILED = [NOT_SURE, "Yes", "No"];
+export const OWNERSHIP_TYPES = [NOT_SURE, "Founder owned", "Family owned", "Private equity backed", "VC backed", "Public", "Other"];
+export const STILL_OPERATING = [NOT_SURE, "Yes", "No — wound down", "Acquired / merged"];
+export const OWNS_RECORDS = [NOT_SURE, "Yes", "Partially", "No"];
+export const YES_NO_NOTES = [NOT_SURE, "No", "Yes — please describe in notes"];
+export const SENSITIVE = [NOT_SURE, "No", "Yes — PII / PHI / payment / etc."];
+export const AUTO_DELETE = [NOT_SURE, "No", "Yes — describe in notes"];
+export const WORKFORCE = [NOT_SURE, "Only full-time", "Mix of FT and contractors", "Mostly contractors", "Other"];
+export const SCOPE = [NOT_SURE, "Yes — all of it", "Partial — some teams", "No — excluded"];
+export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "Other"];
+export const DATA_TYPES = ["Email & chat", "Chat", "CRM", "File storage", "Finance & accounting", "Support & ticketing", "Project management", "Docs & wiki", "Code & engineering", "Calls & meetings", "Payments & finance", "Payroll & HR", "Other"];
+export const COUNT_UNITS = ["messages", "threads", "documents", "files", "records", "calls", "hours of recordings", "tickets", "invoices", "GB"];

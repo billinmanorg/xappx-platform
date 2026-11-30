@@ -1,30 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Nav } from "../components/Nav";
 import { Logo } from "../components/Logo";
 import {
-  estimate, formatUsd, clampInt, RULES, HOME_LIMITS, QUALIFY_LIMITS, HOME_INDUSTRIES, QUALIFY_INDUSTRIES,
+  estimate, formatUsd, clampInt, RULES, HOME_LIMITS, QUALIFY_LIMITS, RESULT_LIMITS, HOME_INDUSTRIES, QUALIFY_INDUSTRIES,
   type EstimateInputs, type HomeIndustry, type QualifyIndustry,
 } from "./calculator";
-import { BENEFITS, PROCESS, CATEGORIES, FAQ, CONTACT_EMAIL, NOTICE_VERSION } from "./data";
-import { Field, NumberSlider, Radios, Text } from "./fields";
+import { BRAND, HERO, ESTIMATOR, HOW, DATA, FAQ, CLOSE, FOOTER_NOTE, QUALIFY, ESTIMATE, CONTACT_EMAIL, NOTICE_VERSION } from "./data";
+import { NumberSlider, Radios, Text } from "./fields";
 import { IntakeForm } from "./IntakeForm";
 import { emptyIntake, toPayload, validateSubmit, type Intake as IntakeModel } from "./intake";
 import "./DataLicensingPage.css";
 
 /**
- * /data-licensing: one page, four in-page states (landing, qualify, estimate,
- * intake) addressed by the URL hash. Anonymous estimator answers live in
- * session storage; everything with contact details lives in memory only.
+ * /data-licensing: an exact copy of the reference journey with the brand
+ * changed to XAPPX. One page, four in-page states (landing, qualify, estimate,
+ * intake) addressed by the URL hash. Anonymous estimator answers and the
+ * intake draft live in session storage (this tab only); nothing leaves the
+ * browser until the intake is submitted.
  */
 type View = "landing" | "qualify" | "estimate" | "intake";
 const VIEW_HASH: Record<View, string> = { landing: "", qualify: "#qualify", estimate: "#estimate", intake: "#intake" };
 
 interface Calc extends EstimateInputs {}
-interface Qualify { industry: QualifyIndustry | ""; us: "" | "yes" | "no"; desk: string; years: string; rights: "" | "yes" | "partly" | "no"; done: boolean }
+interface Qualify { industry: QualifyIndustry | ""; desk: string; years: string; rights: "" | "yes" | "partly" | "no"; done: boolean }
+/** Results estimator: industry is the qualifier's list, as on the reference. */
+interface Est { industry: QualifyIndustry; desk: number; nonDesk: number; years: number; seen: boolean }
 
-const CALC_KEY = "xappx_dl_calc", QUAL_KEY = "xappx_dl_qualify", EST_KEY = "xappx_dl_estimate";
+const CALC_KEY = "xappx_dl_calc", QUAL_KEY = "xappx_dl_qualify", EST_KEY = "xappx_dl_estimate", INTAKE_KEY = "xappx_dl_intake";
 const DEFAULT_CALC: Calc = { industry: "small_business", desk: HOME_LIMITS.desk.default, nonDesk: HOME_LIMITS.nonDesk.default, years: HOME_LIMITS.years.default };
-const DEFAULT_QUALIFY: Qualify = { industry: "", us: "", desk: "", years: "", rights: "", done: false };
+const DEFAULT_QUALIFY: Qualify = { industry: "", desk: "", years: "", rights: "", done: false };
 
 function loadSession<T>(key: string, fallback: T): T {
   try { const s = sessionStorage.getItem(key); return s ? { ...fallback, ...JSON.parse(s) } : fallback; } catch { return fallback; }
@@ -36,14 +39,16 @@ function viewFromHash(h: string): View | "calc" {
   if (x === "calc") return "calc";
   return "landing";
 }
+const homeOf = (q: QualifyIndustry): HomeIndustry => QUALIFY_INDUSTRIES.find((x) => x.id === q)?.home ?? "other";
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 
 export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
   const [calc, setCalc] = useState<Calc>(() => loadSession(CALC_KEY, DEFAULT_CALC));
   const [qualify, setQualify] = useState<Qualify>(() => loadSession(QUAL_KEY, DEFAULT_QUALIFY));
-  const [est, setEst] = useState<(EstimateInputs & { seen: boolean }) | null>(() => loadSession(EST_KEY, null as (EstimateInputs & { seen: boolean }) | null));
-  const [intake, setIntake] = useState<IntakeModel>(emptyIntake);
+  const [est, setEst] = useState<Est | null>(() => loadSession(EST_KEY, null as Est | null));
+  const [intake, setIntake] = useState<IntakeModel>(() => loadSession(INTAKE_KEY, emptyIntake()));
   const [intakeStep, setIntakeStep] = useState<1 | 2 | 3>(1);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [submissionId] = useState(uid);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -54,6 +59,12 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
   useEffect(() => saveSession(CALC_KEY, calc), [calc]);
   useEffect(() => saveSession(QUAL_KEY, qualify), [qualify]);
   useEffect(() => { if (est) saveSession(EST_KEY, est); }, [est]);
+  // Draft: "You can save progress in your browser" (this tab, until it closes).
+  useEffect(() => {
+    const t = window.setTimeout(() => { saveSession(INTAKE_KEY, intake); setSavedAt(new Date()); }, 600);
+    return () => window.clearTimeout(t);
+  }, [intake]);
+  const saveNow = () => { saveSession(INTAKE_KEY, intake); setSavedAt(new Date()); };
 
   // Prerequisites: estimate needs a completed qualifier; intake needs a seen estimate.
   const allowed = useCallback((v: View | "calc"): View => {
@@ -63,7 +74,6 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
     return v;
   }, [qualify.done, est?.seen]);
 
-  // Hash ↔ view. Direct entry without prerequisites is redirected to the step before.
   useEffect(() => {
     const apply = () => {
       const wanted = viewFromHash(window.location.hash);
@@ -77,16 +87,18 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
     return () => window.removeEventListener("hashchange", apply);
   }, [allowed]);
 
+  // Title, fonts (Fraunces + Inter, as on the reference) and, for the preview, noindex.
   useEffect(() => {
-    document.title = "XAPPX · Data Licensing";
-    if (preview) {
-      const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex, nofollow"; document.head.appendChild(m);
-      return () => { m.remove(); };
-    }
-    return undefined;
+    document.title = `Your business data could be worth $100K–$5M — ${BRAND}`;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap";
+    document.head.appendChild(link);
+    let m: HTMLMetaElement | null = null;
+    if (preview) { m = document.createElement("meta"); m.name = "robots"; m.content = "noindex, nofollow"; document.head.appendChild(m); }
+    return () => { link.remove(); m?.remove(); };
   }, [preview]);
 
-  // Move keyboard focus to the new view's heading and scroll to top.
   useEffect(() => {
     if (view === "landing") return;
     window.scrollTo({ top: 0 });
@@ -96,16 +108,15 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
   const go = (v: View) => { window.location.hash = VIEW_HASH[v] || "#"; if (v === "landing") window.history.replaceState(null, "", window.location.pathname); setView(allowed(v)); };
 
   function finishQualify() {
-    const q = QUALIFY_INDUSTRIES.find((x) => x.id === qualify.industry);
     const next = { ...qualify, done: true };
     setQualify(next);
     saveSession(QUAL_KEY, next);
-    // Carry industry, desk count and years forward; non-desk starts at 0 (as audited).
+    // Industry, desk count and years carry forward; non-desk starts at 0 (as on the reference).
     setEst({
-      industry: q?.home ?? "other",
-      desk: clampInt(Number(qualify.desk), HOME_LIMITS.desk.min, HOME_LIMITS.desk.max),
+      industry: qualify.industry || "other",
+      desk: clampInt(Number(qualify.desk), RESULT_LIMITS.desk.min, RESULT_LIMITS.desk.typedMax),
       nonDesk: 0,
-      years: clampInt(Number(qualify.years), HOME_LIMITS.years.min, HOME_LIMITS.years.max),
+      years: clampInt(Number(qualify.years), RESULT_LIMITS.years.min, RESULT_LIMITS.years.typedMax),
       seen: true,
     });
     window.location.hash = "#estimate";
@@ -125,10 +136,12 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
       const r = await fetch("/.netlify/functions/data-licensing", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal });
       window.clearTimeout(t);
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; recordId?: string; error?: string; retry?: boolean };
-      if (r.ok && j.ok && j.recordId) { setReceipt({ recordId: j.recordId }); }
-      else setSendError(j.retry === false ? "We couldn't accept this inquiry. Please check the highlighted fields." : "We couldn't save your inquiry just now. Nothing was lost; please try again in a moment.");
+      if (r.ok && j.ok && j.recordId) {
+        setReceipt({ recordId: j.recordId });
+        try { sessionStorage.removeItem(INTAKE_KEY); } catch { /* ignore */ }
+      } else setSendError(j.retry === false ? "We couldn't accept this intake. Please check the highlighted fields." : "We couldn't save your intake just now. Nothing was lost; please try again in a moment.");
     } catch {
-      setSendError("We couldn't reach XAPPX just now. Nothing was lost; please try again in a moment.");
+      setSendError(`We couldn't reach ${BRAND} just now. Nothing was lost; please try again in a moment.`);
     } finally {
       setSending(false);
     }
@@ -138,122 +151,114 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
   const homeRange = useMemo(() => estimate(calc), [calc]);
 
   return (
-    <>
-      <Nav />
+    <div className="dl-light">
       {preview && (
         <div className="dl-preview" role="status">
-          Private preview for XAPPX review. The estimate rules are pending owner approval, so dollar ranges are not shown yet.
+          Private preview for {BRAND} review. The estimate rules are pending owner approval, so dollar ranges are not shown yet.
         </div>
       )}
-      <main className="dl">
-        {view === "landing" && (
-          <Landing calc={calc} setCalc={setCalc} range={homeRange} onStart={() => go("qualify")} />
-        )}
-        {view === "qualify" && (
-          <QualifyView q={qualify} setQ={setQualify} onBack={() => go("landing")} onNext={finishQualify} headingRef={headingRef} />
-        )}
+      <header className="dl-top">
+        <div className="dl-wrap dl-top__in">
+          <a href="/" className="dl-top__brand" aria-label={`${BRAND} home`}><Logo height={36} /><span>Data Licensing</span></a>
+          <button type="button" className="dl-btn dl-btn--primary dl-btn--sm" onClick={() => go("qualify")}>{HERO.headerCta}</button>
+        </div>
+      </header>
+      <main>
+        {view === "landing" && <Landing calc={calc} setCalc={setCalc} range={homeRange} onStart={() => go("qualify")} />}
+        {view === "qualify" && <QualifyView q={qualify} setQ={setQualify} onBack={() => go("landing")} onNext={finishQualify} headingRef={headingRef} />}
         {view === "estimate" && est && (
-          <EstimateView est={est} setEst={(e) => setEst({ ...e, seen: true })} rights={qualify.rights} onBack={() => go("qualify")} onNext={() => go("intake")} headingRef={headingRef} />
+          <EstimateView est={est} setEst={(e) => setEst({ ...e, seen: true })} onBack={() => go("qualify")} onNext={() => go("intake")} headingRef={headingRef} />
         )}
         {view === "intake" && (
           <IntakeForm
             intake={intake} setIntake={setIntake} step={intakeStep} setStep={setIntakeStep}
             onSubmit={submitIntake} sending={sending} sendError={sendError} receipt={receipt}
-            onBack={() => go("estimate")} headingRef={headingRef}
+            onBack={() => go("estimate")} headingRef={headingRef} savedAt={savedAt} onSave={saveNow}
           />
         )}
       </main>
-      <footer className="dl-footer">
-        <div className="container dl-footer__in">
-          <a href="/" aria-label="XAPPX home"><Logo height={44} /></a>
-          <nav className="dl-footer__links" aria-label="Footer">
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-            <a href="/privacy.html">Privacy</a>
-            <a href="/terms.html">Terms</a>
-          </nav>
-          <p className="dl-footer__note">The initial inquiry does not collect raw records, passwords or customer identifiers. US businesses only. Nonbinding.</p>
-          <p className="dl-footer__legal">© {new Date().getFullYear()} XAPPX Inc. · Las Vegas, Nevada · Notice v{NOTICE_VERSION}</p>
+      <footer className="dl-foot">
+        <div className="dl-wrap">
+          <p className="dl-foot__line">© {new Date().getFullYear()} {BRAND} · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
+          <p className="dl-foot__note">{FOOTER_NOTE}</p>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
 
-/* ---------------- 01 Landing ---------------- */
+/* ---------------- Landing ---------------- */
 
 function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: Calc) => void; range: ReturnType<typeof estimate>; onStart: () => void }) {
   const [open, setOpen] = useState(0);
   return (
     <>
       <section className="dl-hero">
-        <div className="container dl-hero__in">
-          <div>
-            <p className="eyebrow">Why business data matters.</p>
-            <h1 className="dl-hero__title">Your business already creates data AI can learn from.</h1>
-            <p className="lede dl-hero__lede">
-              Historical business records show how real teams communicate, make decisions and serve customers. XAPPX helps businesses explore whether a qualifying copy of those records could be licensed.
-            </p>
-            <div className="dl-hero__cta">
-              <button className="btn btn-primary" onClick={onStart}>See what my data could be worth</button>
-              <a className="btn btn-ghost" href="#calc">Explore the estimate</a>
-            </div>
-          </div>
-          <div className="dl-benefits">
-            {BENEFITS.map((b) => (
-              <div className="dl-card" key={b.title}><h3>{b.title}</h3><p>{b.body}</p></div>
+        <div className="dl-wrap dl-hero__in">
+          <span className="dl-pill">{HERO.pill}</span>
+          <h1 className="dl-h1">{HERO.title}</h1>
+          <p className="dl-hero__body">{HERO.body}</p>
+          <ol className="dl-points">
+            {HERO.points.map((p, i) => (
+              <li key={p.b}><span className="dl-points__n">{i + 1}</span><p><b>{p.b}</b> {p.t}</p></li>
             ))}
-          </div>
+          </ol>
+          <a className="dl-jump" href="#calc">{HERO.jump}</a>
         </div>
       </section>
 
-      <section className="dl-calc section" id="calc">
-        <div className="container dl-calc__in">
+      <section className="dl-calc" id="calc">
+        <div className="dl-wrap dl-calc__in">
           <div className="dl-calc__copy">
-            <h2>What could your business data be worth?</h2>
-            <p className="lede">Answer a few questions about your company to see an illustrative range. No files, account access or commitment required.</p>
-            <p className="dl-trust">For US businesses • No raw data at this stage • Nonbinding.</p>
+            <h2 className="dl-h2">{ESTIMATOR.title}</h2>
+            <p className="dl-sub">{ESTIMATOR.body}</p>
+            <ul className="dl-badges">{ESTIMATOR.badges.map((b) => <li key={b}>✓ {b}</li>)}</ul>
           </div>
-          <div className="dl-estimator" aria-label="Illustrative estimate">
-            <span className="dl-badge">Illustrative estimate</span>
-            <h3>Estimate for your business</h3>
-            <Radios name="home-industry" value={calc.industry} onChange={(v) => setCalc({ ...calc, industry: v as HomeIndustry })} options={HOME_INDUSTRIES} />
-            <NumberSlider id="home-desk" label="Full-time desk employees" value={calc.desk} min={HOME_LIMITS.desk.min} max={HOME_LIMITS.desk.max} onChange={(v) => setCalc({ ...calc, desk: v })} />
-            <NumberSlider id="home-nondesk" label="Non-desk employees" value={calc.nonDesk} min={HOME_LIMITS.nonDesk.min} max={HOME_LIMITS.nonDesk.max} onChange={(v) => setCalc({ ...calc, nonDesk: v })} />
-            <NumberSlider id="home-years" label="Years of operating history" value={calc.years} min={HOME_LIMITS.years.min} max={HOME_LIMITS.years.max} onChange={(v) => setCalc({ ...calc, years: v })} suffix="yrs" />
-            <RangeResult range={range} />
-            <button className="btn btn-primary dl-estimator__cta" onClick={onStart}>Check your fit →</button>
-            <p className="dl-estimator__note">No files. No logins. Nothing is sent until you choose to submit an inquiry.</p>
+          <div className="dl-card dl-estimator" aria-label="Free estimate">
+            <span className="dl-kicker">{ESTIMATOR.kicker}</span>
+            <h3 className="dl-h3">{ESTIMATOR.cardTitle}</h3>
+            <div className="dl-field">
+              <span className="dl-field__label">{ESTIMATOR.industry}</span>
+              <Radios name="home-industry" value={calc.industry} onChange={(v) => setCalc({ ...calc, industry: v as HomeIndustry })} options={HOME_INDUSTRIES} />
+            </div>
+            <NumberSlider id="home-desk" label={ESTIMATOR.desk} value={calc.desk} min={HOME_LIMITS.desk.min} max={HOME_LIMITS.desk.max} onChange={(v) => setCalc({ ...calc, desk: v })} />
+            <NumberSlider id="home-nondesk" label={ESTIMATOR.nonDesk} value={calc.nonDesk} min={HOME_LIMITS.nonDesk.min} max={HOME_LIMITS.nonDesk.max} onChange={(v) => setCalc({ ...calc, nonDesk: v })} />
+            <NumberSlider id="home-years" label={ESTIMATOR.years} value={calc.years} min={HOME_LIMITS.years.min} max={HOME_LIMITS.years.max} onChange={(v) => setCalc({ ...calc, years: v })} />
+            <RangeResult range={range} label={ESTIMATOR.rangeLabel} note={ESTIMATOR.rangeNote} />
+            <button type="button" className="dl-btn dl-btn--primary dl-btn--block" onClick={onStart}>{ESTIMATOR.cta}</button>
+            <p className="dl-fine">{ESTIMATOR.ctaNote}</p>
           </div>
         </div>
       </section>
 
-      <section className="dl-process section">
-        <div className="container">
-          <h2>How it works</h2>
+      <section className="dl-section">
+        <div className="dl-wrap">
+          <h2 className="dl-h2 dl-center">{HOW.title}</h2>
+          <p className="dl-sub dl-center">{HOW.sub}</p>
           <div className="dl-grid3">
-            {PROCESS.map((p, i) => (
-              <div className="dl-card" key={p.title}><span className="dl-card__n">0{i + 1}</span><h3>{p.title}</h3><p>{p.body}</p></div>
+            {HOW.steps.map((s) => (
+              <div className="dl-card dl-step-card" key={s.title}><span className="dl-emoji" aria-hidden="true">{s.icon}</span><h3 className="dl-h3">{s.title}</h3><p>{s.body}</p></div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="dl-categories section">
-        <div className="container">
-          <h2>What kinds of records might qualify?</h2>
-          <div className="dl-tiles">{CATEGORIES.map((c) => <div className="dl-tile" key={c}>{c}</div>)}</div>
-          <p className="dl-muted">You describe what exists. Nothing is uploaded and no account access is requested.</p>
+      <section className="dl-section dl-section--alt">
+        <div className="dl-wrap">
+          <h2 className="dl-h2 dl-center">{DATA.title}</h2>
+          <p className="dl-sub dl-center">{DATA.sub}</p>
+          <div className="dl-tiles">{DATA.tiles.map(([icon, label]) => <div className="dl-tile" key={label}><span aria-hidden="true">{icon}</span>{label}</div>)}</div>
         </div>
       </section>
 
-      <section className="dl-faq section">
-        <div className="container dl-faq__in">
-          <h2>Questions, answered.</h2>
+      <section className="dl-section">
+        <div className="dl-wrap dl-narrow">
+          <h2 className="dl-h2 dl-center">Questions, answered</h2>
           <div className="dl-acc">
             {FAQ.map((f, i) => (
               <div className={"dl-acc__item" + (open === i ? " is-open" : "")} key={f.q}>
-                <button className="dl-acc__q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
-                  <span>{f.q}</span><span className="dl-acc__chev" aria-hidden="true">⌄</span>
+                <button type="button" className="dl-acc__q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
+                  <span>{f.q}</span><span className="dl-acc__chev" aria-hidden="true">+</span>
                 </button>
                 {open === i && <p className="dl-acc__a">{f.a}</p>}
               </div>
@@ -262,42 +267,34 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
         </div>
       </section>
 
-      <section className="dl-close section">
-        <div className="container dl-close__in">
-          <h2>Ready to check your business's fit?</h2>
-          <button className="btn btn-primary" onClick={onStart}>Get started</button>
+      <section className="dl-section dl-close">
+        <div className="dl-wrap dl-center">
+          <h2 className="dl-h2">{CLOSE.title}</h2>
+          <p className="dl-sub">{CLOSE.sub}</p>
+          <button type="button" className="dl-btn dl-btn--primary dl-btn--lg" onClick={onStart}>{CLOSE.cta}</button>
         </div>
       </section>
     </>
   );
 }
 
-function RangeResult({ range }: { range: ReturnType<typeof estimate> }) {
-  if (!RULES || !range) {
-    return (
-      <div className="dl-result dl-result--pending" aria-live="polite">
-        <span className="dl-result__label">Illustrative range</span>
-        <span className="dl-result__val">Pending</span>
-        <span className="dl-result__note">The estimate rules are being finalized. Your answers are kept for this visit and the range appears here as soon as the rules are approved.</span>
-      </div>
-    );
-  }
+function RangeResult({ range, label, note }: { range: ReturnType<typeof estimate>; label: string; note: string }) {
+  const pending = !RULES || !range;
   return (
-    <div className="dl-result" aria-live="polite">
-      <span className="dl-result__label">Illustrative range</span>
-      <span className="dl-result__val">{formatUsd(range.low)} – {formatUsd(range.high)}</span>
-      <span className="dl-result__note">Rounded to the nearest $10K. Illustrative only; not an offer.</span>
+    <div className={"dl-result" + (pending ? " dl-result--pending" : "")} aria-live="polite">
+      <span className="dl-result__label">{label}</span>
+      <span className="dl-result__val">{pending ? "Pending approval" : `${formatUsd(range.low)} – ${formatUsd(range.high)}`}</span>
+      <span className="dl-result__note">{pending ? "The estimate rules are being finalized; your answers are kept for this visit." : note}</span>
     </div>
   );
 }
 
-/* ---------------- 02 Qualify ---------------- */
+/* ---------------- Qualify ---------------- */
 
 function QualifyView({ q, setQ, onBack, onNext, headingRef }: { q: Qualify; setQ: (q: Qualify) => void; onBack: () => void; onNext: () => void; headingRef: React.RefObject<HTMLHeadingElement> }) {
   const [tried, setTried] = useState(false);
   const errors: Record<string, string> = {};
   if (!q.industry) errors.industry = "Choose your primary industry.";
-  if (q.us !== "yes") errors.us = q.us === "no" ? "This program is currently open to US businesses only." : "Confirm the business operates in the United States.";
   const desk = Number(q.desk), years = Number(q.years);
   if (!/^\d+$/.test(q.desk.trim())) errors.desk = "Enter a whole number.";
   else if (desk > QUALIFY_LIMITS.desk.max) errors.desk = `Up to ${QUALIFY_LIMITS.desk.max.toLocaleString()}.`;
@@ -308,88 +305,71 @@ function QualifyView({ q, setQ, onBack, onNext, headingRef }: { q: Qualify; setQ
   const show = (k: string) => (tried ? errors[k] : undefined);
 
   return (
-    <section className="dl-step section">
-      <div className="container dl-step__in">
-        <p className="eyebrow">Step 1 of 3 · Check initial fit</p>
-        <h1 ref={headingRef} tabIndex={-1} className="dl-step__title">Five quick questions.</h1>
-        <p className="lede">No contact details or account needed. Your answers stay on this device for this visit.</p>
-
-        <form className="dl-form" onSubmit={(e) => { e.preventDefault(); setTried(true); if (ok) onNext(); }} noValidate>
-          <Field label="Primary industry" error={show("industry")}>
+    <section className="dl-section">
+      <div className="dl-wrap dl-narrow">
+        <button type="button" className="dl-back" onClick={onBack}>← Back</button>
+        <h1 ref={headingRef} tabIndex={-1} className="dl-h1 dl-h1--sm">{QUALIFY.title}</h1>
+        <p className="dl-sub">{QUALIFY.sub}</p>
+        <form className="dl-card dl-form" onSubmit={(e) => { e.preventDefault(); setTried(true); if (ok) onNext(); }} noValidate>
+          <Q label={QUALIFY.q1} error={show("industry")}>
             <Radios name="q-industry" value={q.industry} onChange={(v) => setQ({ ...q, industry: v as QualifyIndustry })} options={QUALIFY_INDUSTRIES} />
-          </Field>
-          <Field label="Country" error={show("us")} hint="United States only at launch.">
-            <div className="dl-inline">
-              <input className="dl-input dl-input--fixed" value="United States" readOnly aria-label="Country (fixed)" />
-              <Radios name="q-us" value={q.us} onChange={(v) => setQ({ ...q, us: v as Qualify["us"] })} options={[{ id: "yes", label: "Yes, we operate in the US" }, { id: "no", label: "No" }]} />
-            </div>
-          </Field>
-          <div className="dl-row2">
-            <Field id="q-desk" label="Current full-time desk employees" error={show("desk")}>
-              <Text id="q-desk" value={q.desk} onChange={(v) => setQ({ ...q, desk: v })} inputMode="numeric" placeholder="e.g. 30" maxLength={7} />
-            </Field>
-            <Field id="q-years" label="Years of operating history" error={show("years")}>
-              <Text id="q-years" value={q.years} onChange={(v) => setQ({ ...q, years: v })} inputMode="numeric" placeholder="e.g. 5" maxLength={3} />
-            </Field>
-          </div>
-          <Field label="Rights to license the business records" error={show("rights")} hint="Used to route the review, not as proof of authority.">
-            <Radios name="q-rights" value={q.rights} onChange={(v) => setQ({ ...q, rights: v as Qualify["rights"] })} options={[
-              { id: "yes", label: "Yes" },
-              { id: "partly", label: "Partly or unsure" },
-              { id: "no", label: "No, or held for clients / licensed from others" },
-            ]} />
-          </Field>
-          <div className="dl-form__nav">
-            <button type="button" className="btn btn-ghost" onClick={onBack}>← Back</button>
-            <button type="submit" className="btn btn-primary">See my estimate →</button>
-          </div>
+          </Q>
+          <Q label={QUALIFY.q2} hint={QUALIFY.q2Note}>
+            <input className="dl-input dl-input--fixed" value={QUALIFY.q2Value} readOnly aria-label="Country (fixed)" />
+          </Q>
+          <Q label={QUALIFY.q3} hint={QUALIFY.q3Note} error={show("desk")} id="q-desk">
+            <Text id="q-desk" value={q.desk} onChange={(v) => setQ({ ...q, desk: v })} inputMode="numeric" placeholder="e.g. 30" maxLength={7} />
+          </Q>
+          <Q label={QUALIFY.q4} error={show("years")} id="q-years">
+            <Text id="q-years" value={q.years} onChange={(v) => setQ({ ...q, years: v })} inputMode="numeric" placeholder="e.g. 5" maxLength={3} />
+          </Q>
+          <Q label={QUALIFY.q5} error={show("rights")}>
+            <Radios name="q-rights" value={q.rights} onChange={(v) => setQ({ ...q, rights: v as Qualify["rights"] })} options={QUALIFY.rights} />
+          </Q>
+          <button type="submit" className="dl-btn dl-btn--primary dl-btn--block">{QUALIFY.cta}</button>
         </form>
       </div>
     </section>
   );
 }
 
-/* ---------------- 03 Estimate ---------------- */
-
-function EstimateView({ est, setEst, rights, onBack, onNext, headingRef }: { est: EstimateInputs; setEst: (e: EstimateInputs) => void; rights: Qualify["rights"]; onBack: () => void; onNext: () => void; headingRef: React.RefObject<HTMLHeadingElement> }) {
-  const range = useMemo(() => estimate(est), [est]);
-  const industryLabel = HOME_INDUSTRIES.find((i) => i.id === est.industry)?.label ?? "Other";
+function Q({ label, hint, error, id, children }: { label: string; hint?: string; error?: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="dl-step section">
-      <div className="container dl-step__in dl-step__in--wide">
-        <p className="eyebrow">Step 2 of 3 · Your estimate</p>
-        <h1 ref={headingRef} tabIndex={-1} className="dl-step__title">An illustrative range for a {industryLabel.toLowerCase()} business like yours.</h1>
-        <p className="lede">Adjust the inputs to see how the range moves. Nothing here is an offer.</p>
+    <div className={"dl-q" + (error ? " dl-field--err" : "")}>
+      <label htmlFor={id} className="dl-q__label">{label}</label>
+      {hint && <p className="dl-q__hint">{hint}</p>}
+      {children}
+      {error && <span className="dl-field__err" role="alert">{error}</span>}
+    </div>
+  );
+}
 
-        <div className="dl-estimate">
-          <div className="dl-estimator dl-estimator--plain">
-            <Radios name="est-industry" value={est.industry} onChange={(v) => setEst({ ...est, industry: v as HomeIndustry })} options={HOME_INDUSTRIES} />
-            <NumberSlider id="est-desk" label="Full-time desk employees" value={est.desk} min={HOME_LIMITS.desk.min} max={HOME_LIMITS.desk.max} onChange={(v) => setEst({ ...est, desk: v })} />
-            <NumberSlider id="est-nondesk" label="Non-desk employees" value={est.nonDesk} min={HOME_LIMITS.nonDesk.min} max={HOME_LIMITS.nonDesk.max} onChange={(v) => setEst({ ...est, nonDesk: v })} />
-            <NumberSlider id="est-years" label="Years of operating history" value={est.years} min={HOME_LIMITS.years.min} max={HOME_LIMITS.years.max} onChange={(v) => setEst({ ...est, years: v })} suffix="yrs" />
+/* ---------------- Estimate ---------------- */
+
+function EstimateView({ est, setEst, onBack, onNext, headingRef }: { est: Est; setEst: (e: Est) => void; onBack: () => void; onNext: () => void; headingRef: React.RefObject<HTMLHeadingElement> }) {
+  const range = useMemo(() => estimate({ industry: homeOf(est.industry), desk: est.desk, nonDesk: est.nonDesk, years: est.years }), [est]);
+  return (
+    <section className="dl-section">
+      <div className="dl-wrap dl-narrow">
+        <button type="button" className="dl-back" onClick={onBack}>← Back</button>
+        <div className="dl-banner" role="status">{ESTIMATE.banner}</div>
+        <h1 ref={headingRef} tabIndex={-1} className="dl-h1 dl-h1--sm">{ESTIMATE.title}</h1>
+        <p className="dl-sub">{ESTIMATE.sub}</p>
+        <div className="dl-card dl-form">
+          <div className="dl-field">
+            <span className="dl-field__label">{ESTIMATE.industry}</span>
+            <Radios name="est-industry" value={est.industry} onChange={(v) => setEst({ ...est, industry: v as QualifyIndustry })} options={QUALIFY_INDUSTRIES} />
           </div>
-          <div className="dl-estimate__side">
-            <RangeResult range={range} />
-            <div className="dl-drivers">
-              <h3>What moves the range</h3>
-              <ul>
-                <li><b>Industry.</b> Some record types are in higher demand than others.</li>
-                <li><b>Desk headcount.</b> More people writing, emailing and documenting means more records.</li>
-                <li><b>Non-desk headcount.</b> Field teams add calls, scheduling and service history.</li>
-                <li><b>Operating history.</b> Longer histories show how work changed over time.</li>
-              </ul>
-            </div>
-            {rights === "no" && (
-              <p className="dl-notice">You said the records are held for clients or licensed from others. Those usually can't be licensed by you directly. You can still submit an inquiry and we'll review what, if anything, applies.</p>
-            )}
-            {rights === "partly" && (
-              <p className="dl-notice">Unsure about rights is common. The inquiry asks a few questions that help us route the review; it does not require proof.</p>
-            )}
+          <NumberSlider id="est-desk" label={ESTIMATE.desk} value={est.desk} min={RESULT_LIMITS.desk.min} max={RESULT_LIMITS.desk.max} typedMax={RESULT_LIMITS.desk.typedMax} onChange={(v) => setEst({ ...est, desk: v })} />
+          <NumberSlider id="est-nondesk" label={ESTIMATE.nonDesk} value={est.nonDesk} min={RESULT_LIMITS.nonDesk.min} max={RESULT_LIMITS.nonDesk.max} typedMax={RESULT_LIMITS.nonDesk.typedMax} onChange={(v) => setEst({ ...est, nonDesk: v })} />
+          <NumberSlider id="est-years" label={ESTIMATE.years} value={est.years} min={RESULT_LIMITS.years.min} max={RESULT_LIMITS.years.max} typedMax={RESULT_LIMITS.years.typedMax} onChange={(v) => setEst({ ...est, years: v })} />
+          <RangeResult range={range} label={ESTIMATE.rangeLabel} note={ESTIMATE.rangeNote} />
+          <div className="dl-drivers">
+            <h3 className="dl-h3">{ESTIMATE.driversTitle}</h3>
+            <ul>{ESTIMATE.drivers.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
           </div>
-        </div>
-        <div className="dl-form__nav">
-          <button type="button" className="btn btn-ghost" onClick={onBack}>← Back</button>
-          <button type="button" className="btn btn-primary" onClick={onNext}>Start the full inquiry →</button>
+          <button type="button" className="dl-btn dl-btn--primary dl-btn--block" onClick={onNext}>{ESTIMATE.cta}</button>
+          <p className="dl-fine">{ESTIMATE.ctaNote}</p>
         </div>
       </div>
     </section>

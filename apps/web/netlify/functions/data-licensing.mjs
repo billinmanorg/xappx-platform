@@ -8,9 +8,10 @@
 // email to the team inbox carrying the record ID and a private link to the
 // form, NOT the full submission. Nothing is forwarded anywhere else.
 //
-// Rules from the brief this enforces:
-//   - server-side validation; required = company, contact name, valid work
-//     email, authority, privacy acknowledgement, US domicile;
+// Rules this enforces:
+//   - server-side validation; the intake mirrors the reference (nothing is
+//     mandatory there), so we require only what we need to reply: a company
+//     name and a valid contact email;
 //   - a non-enumerable record ID (random), never a counter;
 //   - a client-generated submissionId travels with the record; a retry with
 //     the same id returns the original record ID instead of storing twice
@@ -40,36 +41,41 @@ export function newRecordId() {
   return `DL-${out}`;
 }
 
-const FIELDS = [
-  "submissionId", "noticeVersion", "completedBy", "completedByRole",
-  "businessName", "legalName", "relatedEntities", "hqState", "usDomicile", "ownershipType", "industry", "subVertical", "franchise",
-  "contactName", "contactTitle", "email", "phone", "decisionRole", "referral",
-  "website", "linkedin", "description", "customerTypes", "engagement",
-  "desk", "nonDesk", "totalHeadcount", "peakHeadcount", "operatingStatus", "foundedYear", "earliestRecords", "recordsFrom", "recordsTo",
-  "staffGeography", "dataLanguage", "coverageEmail", "coverageChat", "coverageFiles",
-  "rightsKnown", "restrictions", "sensitive", "retention", "priorLicensing", "revenueRange", "currency", "fiscalYear",
-  "needHelpIdentifying", "systems", "estimateIndustry", "estimateDesk", "estimateNonDesk", "estimateYears", "rightsAnswer", "authority", "privacyAck",
+/** Must match PAYLOAD_FIELDS in src/dataLicensing/intake.ts and the hidden form in index.html. */
+export const FIELDS = [
+  "submissionId", "noticeVersion",
+  "completedBy", "submissionDate", "recordRef",
+  "companyName", "legalEntityName", "otherEntities", "stateIncorpHq", "usDomiciled",
+  "contactName", "contactTitle", "contactEmail", "contactPhone", "decisionMaker", "referralSource",
+  "primaryIndustry", "subVertical", "ownershipType", "franchisorCount",
+  "website", "linkedin", "description", "customers", "typicalEngagement",
+  "deskStaff", "nonDeskStaff", "totalHeadcount", "peakHeadcountYear", "staffByCountry", "englishShare",
+  "yearFounded", "earliestRecords", "recordsDateRange", "stillOperating",
+  "ownsRecords", "ownsNotes", "thirdPartyRestrictions", "sensitiveData", "autoDelete", "priorDiscussions",
+  "notes",
+  "s1Desk", "s1NonDesk", "s1Years", "s1Us", "s1CaUkEu", "s1OtherCountries", "s1Workforce",
+  "s1EmailScope", "s1ChatScope", "s1FileScope",
+  "s1PrevSold", "s1Revenue", "s1Currency", "s1Fye", "s1EngPct",
+  "needsHelp", "systems", "s2Notes", "s3HowWork", "s3Notes",
+  "estimateIndustry", "estimateDesk", "estimateNonDesk", "estimateYears", "rightsAnswer",
 ];
-const LONG = new Set(["description", "systems"]);
+const LONG = new Set(["description", "notes", "s2Notes", "s3HowWork", "s3Notes", "systems"]);
 
 /** Validate + normalise. Returns { ok, errors, record }. */
 export function validate(body) {
   const r = {};
-  for (const k of FIELDS) r[k] = clean(body?.[k], LONG.has(k) ? (k === "systems" ? 40000 : 4000) : 300);
+  for (const k of FIELDS) r[k] = clean(body?.[k], LONG.has(k) ? (k === "systems" ? 60000 : 4000) : 300);
   const errors = {};
-  if (r.businessName.length < 2) errors.businessName = "required";
-  if (r.contactName.length < 2) errors.contactName = "required";
-  if (!EMAIL_RE.test(r.email)) errors.email = "invalid";
-  if (r.usDomicile !== "yes") errors.usDomicile = "us_only";
-  if (r.authority !== "yes") errors.authority = "required";
-  if (r.privacyAck !== "yes") errors.privacyAck = "required";
+  if (r.companyName.length < 2) errors.companyName = "required";
+  if (!EMAIL_RE.test(r.contactEmail)) errors.contactEmail = "invalid";
   if (!/^[0-9a-f-]{8,64}$/i.test(r.submissionId)) errors.submissionId = "invalid";
   let systems = [];
   try { systems = JSON.parse(r.systems || "[]"); } catch { errors.systems = "invalid"; }
   if (!Array.isArray(systems) || systems.length > 60) errors.systems = "invalid";
   else r.systems = JSON.stringify(systems.map((s) => ({
-    id: clean(s?.id, 60), label: clean(s?.label, 120), custom: Boolean(s?.custom), dataType: clean(s?.dataType, 40), count: clean(s?.count, 20), unit: clean(s?.unit, 40),
-    historyFrom: clean(s?.historyFrom, 4), historyTo: clean(s?.historyTo, 4), teams: clean(s?.teams, 200), restrictions: clean(s?.restrictions, 300), notes: clean(s?.notes, 1000), unknown: Boolean(s?.unknown),
+    id: clean(s?.id, 60), label: clean(s?.label, 120), kind: clean(s?.kind, 60), custom: Boolean(s?.custom), dataType: clean(s?.dataType, 40),
+    amount: clean(s?.amount, 20), unit: clean(s?.unit, 40), historyFrom: clean(s?.historyFrom, 4), historyTo: clean(s?.historyTo, 4),
+    teams: clean(s?.teams, 200), restrictions: clean(s?.restrictions, 300), notes: clean(s?.notes, 1000),
   })));
   return { ok: Object.keys(errors).length === 0, errors, record: r, systemCount: Array.isArray(systems) ? systems.length : 0 };
 }
@@ -146,16 +152,17 @@ export default async (req) => {
       from: `XAPPX <${process.env.EMAIL_FROM || process.env.SMTP_USER}>`,
       to: TEAM_INBOX,
       replyTo: TEAM_INBOX,
-      subject: `[XAPPX data licensing] ${v.record.businessName} · ${recordId}`,
+      subject: `[XAPPX data licensing] ${v.record.companyName} · ${recordId}`,
       text: [
-        "New data-licensing inquiry received on xappx.ai.",
+        "New data-licensing intake received on xappx.ai.",
         "",
         `Record ID:      ${recordId}`,
-        `Submission ID:  ${v.record.submissionId}  (same ID again = a retry, not a new inquiry)`,
-        `Business:       ${v.record.businessName}${v.record.hqState ? ` (${v.record.hqState})` : ""}`,
-        `Industry:       ${v.record.industry || "not given"}`,
-        `Contact:        ${v.record.contactName} <${v.record.email}>`,
-        `Systems listed: ${v.systemCount}${v.record.needHelpIdentifying === "yes" ? " (asked for help identifying)" : ""}`,
+        `Submission ID:  ${v.record.submissionId}  (same ID again = a retry, not a new intake)`,
+        `Company:        ${v.record.companyName}${v.record.stateIncorpHq ? ` (${v.record.stateIncorpHq})` : ""}`,
+        `Industry:       ${v.record.primaryIndustry || "not given"}`,
+        `Contact:        ${v.record.contactName || "not given"} <${v.record.contactEmail}>`,
+        `Systems listed: ${v.systemCount}${v.record.needsHelp === "yes" ? " (asked for help identifying)" : ""}`,
+        `Estimate used:  ${v.record.estimateIndustry || "-"} · desk ${v.record.estimateDesk || "-"} · non-desk ${v.record.estimateNonDesk || "-"} · years ${v.record.estimateYears || "-"}`,
         `Notice version: ${v.record.noticeVersion}`,
         "",
         `Full record (Netlify sign-in required): ${FORMS_LINK}  (check the Spam tab if it is not listed)`,
