@@ -11,8 +11,8 @@ import { emptyIntake, toPayload, validateSubmit, type Intake as IntakeModel } fr
 import "./DataLicensingPage.css";
 
 /**
- * /data-licensing: an exact copy of the reference journey with the brand
- * changed to XAPPX. One page, four in-page states (landing, qualify, estimate,
+ * /data-licensing: an exact copy of the reference journey (copy, structure,
+ * controls) in the XAPPX brand: the site's dark-blue theme and fonts. One page, four in-page states (landing, qualify, estimate,
  * intake) addressed by the URL hash. Anonymous estimator answers and the
  * intake draft live in session storage (this tab only); nothing leaves the
  * browser until the intake is submitted.
@@ -87,16 +87,12 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
     return () => window.removeEventListener("hashchange", apply);
   }, [allowed]);
 
-  // Title, fonts (Fraunces + Inter, as on the reference) and, for the preview, noindex.
+  // Title and, for the preview, noindex. Fonts and colours are the site's own (XAPPX dark brand).
   useEffect(() => {
     document.title = `Your business data could be worth $100K–$5M — ${BRAND}`;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap";
-    document.head.appendChild(link);
-    let m: HTMLMetaElement | null = null;
-    if (preview) { m = document.createElement("meta"); m.name = "robots"; m.content = "noindex, nofollow"; document.head.appendChild(m); }
-    return () => { link.remove(); m?.remove(); };
+    if (!preview) return undefined;
+    const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex, nofollow"; document.head.appendChild(m);
+    return () => { m.remove(); };
   }, [preview]);
 
   useEffect(() => {
