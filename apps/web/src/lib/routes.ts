@@ -3,7 +3,7 @@
 // rules and launch checks pass (build brief, Nov 24). Flip PUBLIC at launch:
 // the route, the nav link and the Solutions card all follow it.
 export const DATA_LICENSING = {
-  PUBLIC: false,
+  PUBLIC: true,
   path: "/data-licensing",
   previewPath: "/data-licensing-preview",
 } as const;

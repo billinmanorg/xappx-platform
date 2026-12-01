@@ -29,7 +29,10 @@ export function Footer() {
           <a className="footer__logo" href="/" aria-label="XAPPX home"><Logo height={56} /></a>
           <nav className="footer__links" aria-label="Footer">
             <a href="/solutions">Solutions</a>
+            <a href="/solutions#apps">App Development</a>
+            <a href="/solutions#twins">AI Twins</a>
             <a href="/twin-media">Twin Media</a>
+            <a href="/solutions#consulting">Consulting</a>
             {dataLicensingHref() && <a href={dataLicensingHref()!}>Data Licensing</a>}
             <a href="/#how">How it works</a>
             <a href="/#industries">Industries</a>

@@ -39,7 +39,15 @@ export default function App() {
   if (path === "/build") return <BuildPage />;
   if (path === "/solutions") return <SolutionsPage />;
   if (path === "/twin-media") return <TwinMediaPage />;
-  if (path === DATA_LICENSING.previewPath) return <DataLicensingPage preview />;
-  if (DATA_LICENSING.PUBLIC && path === DATA_LICENSING.path) return <DataLicensingPage />;
+  if (DATA_LICENSING.PUBLIC) {
+    // The old preview link is already in circulation (campaign drafts): send it to the public URL.
+    if (path === DATA_LICENSING.previewPath) {
+      window.location.replace(DATA_LICENSING.path + window.location.hash);
+      return null;
+    }
+    if (path === DATA_LICENSING.path) return <DataLicensingPage />;
+  } else if (path === DATA_LICENSING.previewPath) {
+    return <DataLicensingPage preview />;
+  }
   return <Home />;
 }
