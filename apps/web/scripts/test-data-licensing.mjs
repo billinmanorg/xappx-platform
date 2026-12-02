@@ -20,6 +20,7 @@ const calc = await import(pathToFileURL(join(out, "calculator.mjs")).href);
 const intake = await import(pathToFileURL(join(out, "intake.mjs")).href);
 const data = await import(pathToFileURL(join(out, "data.mjs")).href);
 const fn = await import(pathToFileURL(join(process.cwd(), "netlify", "functions", "data-licensing.mjs")).href);
+const lead = await import(pathToFileURL(join(process.cwd(), "netlify", "functions", "data-licensing-lead.mjs")).href);
 process.on("exit", () => rmSync(out, { recursive: true, force: true }));
 
 test("calculator: rules are in force and produce a range", () => {
@@ -229,17 +230,21 @@ test("intake: submit needs a company name and contact email; payload is flat and
   assert.ok(e.companyName && e.contactEmail);
   const i = filled();
   assert.deepEqual(intake.validateSubmit(i), {});
-  const p = intake.toPayload(i, "11111111-2222-3333-4444-555555555555", { estimateIndustry: "legal", estimateDesk: 30, estimateNonDesk: 0, estimateYears: 5, rightsAnswer: "yes", noticeVersion: "2026-11-30" });
+  const p = intake.toPayload(i, "11111111-2222-3333-4444-555555555555", { estimateIndustry: "legal", estimateDesk: 30, estimateNonDesk: 0, estimateYears: 5, rightsAnswer: "yes", noticeVersion: "2026-11-30", leadId: "DLL-ABCDEFGH23", referralCode: "sam" });
   assert.equal(p.submissionId, "11111111-2222-3333-4444-555555555555");
   assert.equal(typeof p.systems, "string");
   assert.equal(JSON.parse(p.systems)[0].id, "gmail");
   assert.equal(p.needsHelp, "no");
   assert.equal(p.usDomiciled, "Not sure yet");
+  assert.equal(p.leadId, "DLL-ABCDEFGH23");
+  assert.equal(p.referralCode, "sam");
   // Every payload key is declared once, and the server + hidden form carry the same list.
   assert.deepEqual(Object.keys(p).sort(), [...intake.PAYLOAD_FIELDS].sort());
   assert.deepEqual([...fn.FIELDS], [...intake.PAYLOAD_FIELDS]);
   const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
   const form = html.slice(html.indexOf('name="xappx-data-licensing"'), html.indexOf("</form>", html.indexOf('name="xappx-data-licensing"')));
+  const leadForm = html.slice(html.indexOf('name="xappx-data-licensing-lead"'), html.indexOf("</form>", html.indexOf('name="xappx-data-licensing-lead"')));
+  for (const k of lead.FIELDS) assert.ok(leadForm.includes(`name="${k}"`), `hidden lead form is missing ${k}`);
   for (const k of intake.PAYLOAD_FIELDS) assert.ok(form.includes(`name="${k}"`), `hidden form is missing ${k}`);
   assert.ok(form.includes('name="record-id"'));
 });
@@ -263,11 +268,36 @@ test("endpoint: record ids are random and well-formed; validation and CORS contr
   // Valid record but no site URL configured -> store fails -> recoverable error, no receipt.
   delete process.env.URL;
   const good = filled();
-  const payload = intake.toPayload(good, "11111111-2222-3333-4444-555555555555", { estimateIndustry: "legal", estimateDesk: 30, estimateNonDesk: 0, estimateYears: 5, rightsAnswer: "yes", noticeVersion: "2026-11-30" });
+  const payload = intake.toPayload(good, "11111111-2222-3333-4444-555555555555", { estimateIndustry: "legal", estimateDesk: 30, estimateNonDesk: 0, estimateYears: 5, rightsAnswer: "yes", noticeVersion: "2026-11-30", leadId: "", referralCode: "" });
   const r = await call(payload);
   assert.equal(r.status, 502);
   const rj = await r.json();
   assert.equal(rj.ok, false);
   assert.equal(rj.retry, true);
   assert.equal(rj.recordId, undefined);
+});
+
+test("lead endpoint: email required and normalised, referral code optional, ids well-formed, store failure is recoverable", async () => {
+  for (const id of Array.from({ length: 20 }, () => lead.newLeadId())) assert.match(id, /^DLL-[A-HJ-NP-Z2-9]{10}$/);
+  const good = { email: "QA@Example.test", industry: "legal", desk: "30", years: "5", rights: "yes", ref: "Sam", clientId: "11111111-2222-3333-4444-555555555555" };
+  const v = lead.validate(good);
+  assert.equal(v.ok, true);
+  assert.equal(v.record.email, "qa@example.test");
+  assert.equal(v.record.ref, "sam");
+  assert.equal(lead.validate({ ...good, ref: "" }).ok, true);
+  assert.equal(lead.validate({ ...good, email: "nope" }).ok, false);
+  assert.equal(lead.validate({ ...good, ref: "bad code!" }).ok, false);
+  assert.equal(lead.validate({ ...good, rights: "maybe" }).ok, false);
+  assert.equal(lead.validate({ ...good, desk: "12.5" }).ok, false);
+
+  const call = (b, method = "POST") => lead.default(new Request("http://x/f", { method, headers: { "content-type": "application/json" }, body: method === "POST" ? JSON.stringify(b) : undefined }));
+  assert.equal((await call(null, "OPTIONS")).status, 204);
+  const bad = await call({ email: "x" });
+  assert.equal(bad.status, 400);
+  assert.ok((await bad.json()).fields.includes("email"));
+  delete process.env.URL;
+  const r = await call(good);
+  assert.equal(r.status, 502);
+  const rj = await r.json();
+  assert.equal(rj.ok, false); assert.equal(rj.retry, true); assert.equal(rj.leadId, undefined);
 });

@@ -69,7 +69,7 @@ export const FOOTER_NOTE = "Confidential. We never collect raw data at this stag
 
 export const QUALIFY = {
   title: `See if ${BRAND} is a fit`,
-  sub: "Five quick questions. US-only right now. No contact details needed yet.",
+  sub: "Five quick questions and your email. US-only right now.",
   q1: "1. What is your primary industry?",
   q2: "2. Country",
   q2Value: "🇺🇸 United States",
@@ -79,6 +79,8 @@ export const QUALIFY = {
   q4: "4. Years of operating history",
   q5: "5. Do you own your business records?",
   rights: [{ id: "yes", label: "Yes" }, { id: "partly", label: "Partly" }, { id: "no", label: "No, held for clients / licensed" }],
+  q6: "6. Your email",
+  q6Note: "Required. We use it to follow up on your estimate. No files, no logins.",
   cta: "See my estimate",
 };
 

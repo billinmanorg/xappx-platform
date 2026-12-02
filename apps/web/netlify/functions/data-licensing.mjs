@@ -57,7 +57,7 @@ export const FIELDS = [
   "s1EmailScope", "s1ChatScope", "s1FileScope",
   "s1PrevSold", "s1Revenue", "s1Currency", "s1Fye", "s1EngPct",
   "needsHelp", "systems", "s2Notes", "s3HowWork", "s3Notes",
-  "estimateIndustry", "estimateDesk", "estimateNonDesk", "estimateYears", "rightsAnswer",
+  "estimateIndustry", "estimateDesk", "estimateNonDesk", "estimateYears", "rightsAnswer", "leadId", "referralCode",
 ];
 const LONG = new Set(["description", "notes", "s2Notes", "s3HowWork", "s3Notes", "systems"]);
 
@@ -163,6 +163,8 @@ export default async (req) => {
         `Contact:        ${v.record.contactName || "not given"} <${v.record.contactEmail}>`,
         `Systems listed: ${v.systemCount}${v.record.needsHelp === "yes" ? " (asked for help identifying)" : ""}`,
         `Estimate used:  ${v.record.estimateIndustry || "-"} · desk ${v.record.estimateDesk || "-"} · non-desk ${v.record.estimateNonDesk || "-"} · years ${v.record.estimateYears || "-"}`,
+        `Qualifier lead: ${v.record.leadId || "-"}`,
+        `Referral code:  ${v.record.referralCode || "-"}`,
         `Notice version: ${v.record.noticeVersion}`,
         "",
         `Full record (Netlify sign-in required): ${FORMS_LINK}  (check the Spam tab if it is not listed)`,

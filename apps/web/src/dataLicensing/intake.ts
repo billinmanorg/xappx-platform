@@ -120,7 +120,7 @@ export function totalsByUnit(i: Intake): { unit: string; total: number; systems:
 }
 
 /** Flat payload for the XAPPX endpoint; systems as JSON. */
-export function toPayload(i: Intake, submissionId: string, extras: { estimateIndustry: string; estimateDesk: number; estimateNonDesk: number; estimateYears: number; rightsAnswer: string; noticeVersion: string }) {
+export function toPayload(i: Intake, submissionId: string, extras: { estimateIndustry: string; estimateDesk: number; estimateNonDesk: number; estimateYears: number; rightsAnswer: string; noticeVersion: string; leadId: string; referralCode: string }) {
   const { systems, needsHelp, ...rest } = i;
   const flat: Record<string, string> = { submissionId, noticeVersion: extras.noticeVersion };
   for (const [k, v] of Object.entries(rest)) flat[k] = String(v ?? "");
@@ -131,6 +131,8 @@ export function toPayload(i: Intake, submissionId: string, extras: { estimateInd
   flat.estimateNonDesk = String(extras.estimateNonDesk);
   flat.estimateYears = String(extras.estimateYears);
   flat.rightsAnswer = extras.rightsAnswer;
+  flat.leadId = extras.leadId;
+  flat.referralCode = extras.referralCode;
   return flat;
 }
 
@@ -149,5 +151,5 @@ export const PAYLOAD_FIELDS = [
   "s1EmailScope", "s1ChatScope", "s1FileScope",
   "s1PrevSold", "s1Revenue", "s1Currency", "s1Fye", "s1EngPct",
   "needsHelp", "systems", "s2Notes", "s3HowWork", "s3Notes",
-  "estimateIndustry", "estimateDesk", "estimateNonDesk", "estimateYears", "rightsAnswer",
+  "estimateIndustry", "estimateDesk", "estimateNonDesk", "estimateYears", "rightsAnswer", "leadId", "referralCode",
 ] as const;

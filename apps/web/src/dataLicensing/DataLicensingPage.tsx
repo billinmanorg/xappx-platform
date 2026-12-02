@@ -7,7 +7,7 @@ import {
 import { BRAND, HERO, ESTIMATOR, HOW, DATA, FAQ, CLOSE, FOOTER_NOTE, QUALIFY, ESTIMATE, CONTACT_EMAIL, NOTICE_VERSION } from "./data";
 import { NumberSlider, Radios, Text } from "./fields";
 import { IntakeForm } from "./IntakeForm";
-import { emptyIntake, toPayload, validateSubmit, type Intake as IntakeModel } from "./intake";
+import { emptyIntake, isEmail, toPayload, validateSubmit, type Intake as IntakeModel } from "./intake";
 import "./DataLicensingPage.css";
 
 /**
@@ -21,7 +21,7 @@ type View = "landing" | "qualify" | "estimate" | "intake";
 const VIEW_HASH: Record<View, string> = { landing: "", qualify: "#qualify", estimate: "#estimate", intake: "#intake" };
 
 interface Calc extends EstimateInputs {}
-interface Qualify { industry: QualifyIndustry | ""; desk: string; years: string; rights: "" | "yes" | "partly" | "no"; done: boolean }
+interface Qualify { industry: QualifyIndustry | ""; desk: string; years: string; rights: "" | "yes" | "partly" | "no"; email: string; done: boolean; leadId: string }
 /** Results estimator: industry is the qualifier's list, as on the reference. */
 interface Est { industry: QualifyIndustry; desk: number; nonDesk: number; years: number; seen: boolean }
 
@@ -29,7 +29,27 @@ interface Est { industry: QualifyIndustry; desk: number; nonDesk: number; years:
 const HERO_VIDEO = { src: "/videos/data-licensing-1.mp4", poster: "/videos/data-licensing-1.jpg" };
 const CALC_KEY = "xappx_dl_calc", QUAL_KEY = "xappx_dl_qualify", EST_KEY = "xappx_dl_estimate", INTAKE_KEY = "xappx_dl_intake";
 const DEFAULT_CALC: Calc = { industry: "small_business", desk: HOME_LIMITS.desk.default, nonDesk: HOME_LIMITS.nonDesk.default, years: HOME_LIMITS.years.default };
-const DEFAULT_QUALIFY: Qualify = { industry: "", desk: "", years: "", rights: "", done: false };
+const DEFAULT_QUALIFY: Qualify = { industry: "", desk: "", years: "", rights: "", email: "", done: false, leadId: "" };
+const REF_KEY = "xappx_dl_ref";
+const REF_RE = /^[a-z0-9_-]{1,40}$/i;
+
+/**
+ * Referral partners (Bill, Dec 2): each partner shares the page as
+ * /data-licensing?ref=<code>. The code is kept for 90 days in this browser and
+ * travels with the lead and the intake, so every record shows who sent it.
+ */
+function referralCode(): string {
+  try {
+    const q = new URLSearchParams(window.location.search).get("ref")?.trim() ?? "";
+    if (REF_RE.test(q)) {
+      localStorage.setItem(REF_KEY, JSON.stringify({ code: q.toLowerCase(), until: Date.now() + 90 * 86400000 }));
+      return q.toLowerCase();
+    }
+    const saved = JSON.parse(localStorage.getItem(REF_KEY) ?? "null") as { code?: string; until?: number } | null;
+    if (saved?.code && (saved.until ?? 0) > Date.now() && REF_RE.test(saved.code)) return saved.code;
+  } catch { /* ignore */ }
+  return "";
+}
 
 function loadSession<T>(key: string, fallback: T): T {
   try { const s = sessionStorage.getItem(key); return s ? { ...fallback, ...JSON.parse(s) } : fallback; } catch { return fallback; }
@@ -53,6 +73,9 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [submissionId] = useState(uid);
   const [sending, setSending] = useState(false);
+  const [qualifying, setQualifying] = useState(false);
+  const [qualifyError, setQualifyError] = useState<string | null>(null);
+  const [ref] = useState(referralCode);
   const [sendError, setSendError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<{ recordId: string } | null>(null);
   const [view, setView] = useState<View>(() => "landing");
@@ -105,8 +128,32 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
 
   const go = (v: View) => { window.location.hash = VIEW_HASH[v] || "#"; if (v === "landing") window.history.replaceState(null, "", window.location.pathname); setView(allowed(v)); };
 
-  function finishQualify() {
-    const next = { ...qualify, done: true };
+  // The qualifier is a lead: the email is stored server-side before the estimate shows (Bill, Dec 2).
+  async function finishQualify() {
+    setQualifying(true); setQualifyError(null);
+    let leadId = qualify.leadId;
+    try {
+      const ctrl = new AbortController();
+      const t = window.setTimeout(() => ctrl.abort(), 20000);
+      const r = await fetch("/.netlify/functions/data-licensing-lead", {
+        method: "POST", headers: { "content-type": "application/json" }, signal: ctrl.signal,
+        body: JSON.stringify({ email: qualify.email.trim(), industry: qualify.industry, desk: qualify.desk.trim(), years: qualify.years.trim(), rights: qualify.rights, ref, clientId: submissionId }),
+      });
+      window.clearTimeout(t);
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; leadId?: string; retry?: boolean };
+      if (!(r.ok && j.ok && j.leadId)) {
+        setQualifyError(j.retry === false ? "Please check your answers and try again." : "We couldn't save your details just now. Nothing was lost; please try again in a moment.");
+        setQualifying(false);
+        return;
+      }
+      leadId = j.leadId;
+    } catch {
+      setQualifyError(`We couldn't reach ${BRAND} just now. Nothing was lost; please try again in a moment.`);
+      setQualifying(false);
+      return;
+    }
+    setQualifying(false);
+    const next = { ...qualify, done: true, leadId };
     setQualify(next);
     saveSession(QUAL_KEY, next);
     // Industry, desk count and years carry forward; non-desk starts at 0 (as on the reference).
@@ -117,6 +164,8 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
       years: clampInt(Number(qualify.years), RESULT_LIMITS.years.min, RESULT_LIMITS.years.typedMax),
       seen: true,
     });
+    // The qualifier email pre-fills the intake contact.
+    setIntake((prev) => (prev.contactEmail.trim() ? prev : { ...prev, contactEmail: qualify.email.trim() }));
     window.location.hash = "#estimate";
   }
 
@@ -127,7 +176,7 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
     try {
       const payload = toPayload(intake, submissionId, {
         estimateIndustry: est?.industry ?? "", estimateDesk: est?.desk ?? 0, estimateNonDesk: est?.nonDesk ?? 0, estimateYears: est?.years ?? 0,
-        rightsAnswer: qualify.rights, noticeVersion: NOTICE_VERSION,
+        rightsAnswer: qualify.rights, noticeVersion: NOTICE_VERSION, leadId: qualify.leadId, referralCode: ref,
       });
       const ctrl = new AbortController();
       const t = window.setTimeout(() => ctrl.abort(), 20000);
@@ -163,7 +212,7 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
       </header>
       <main>
         {view === "landing" && <Landing calc={calc} setCalc={setCalc} range={homeRange} onStart={() => go("qualify")} />}
-        {view === "qualify" && <QualifyView q={qualify} setQ={setQualify} onBack={() => go("landing")} onNext={finishQualify} headingRef={headingRef} />}
+        {view === "qualify" && <QualifyView q={qualify} setQ={setQualify} onBack={() => go("landing")} onNext={finishQualify} headingRef={headingRef} busy={qualifying} serverError={qualifyError} />}
         {view === "estimate" && est && (
           <EstimateView est={est} setEst={(e) => setEst({ ...e, seen: true })} onBack={() => go("qualify")} onNext={() => go("intake")} headingRef={headingRef} />
         )}
@@ -298,7 +347,7 @@ function RangeResult({ range, label, note }: { range: ReturnType<typeof estimate
 
 /* ---------------- Qualify ---------------- */
 
-function QualifyView({ q, setQ, onBack, onNext, headingRef }: { q: Qualify; setQ: (q: Qualify) => void; onBack: () => void; onNext: () => void; headingRef: React.RefObject<HTMLHeadingElement> }) {
+function QualifyView({ q, setQ, onBack, onNext, headingRef, busy, serverError }: { q: Qualify; setQ: (q: Qualify) => void; onBack: () => void; onNext: () => void; headingRef: React.RefObject<HTMLHeadingElement>; busy: boolean; serverError: string | null }) {
   const [tried, setTried] = useState(false);
   const errors: Record<string, string> = {};
   if (!q.industry) errors.industry = "Choose your primary industry.";
@@ -308,6 +357,7 @@ function QualifyView({ q, setQ, onBack, onNext, headingRef }: { q: Qualify; setQ
   if (!/^\d+$/.test(q.years.trim())) errors.years = "Enter a whole number.";
   else if (years > QUALIFY_LIMITS.years.max) errors.years = `Up to ${QUALIFY_LIMITS.years.max}.`;
   if (!q.rights) errors.rights = "Choose the option that fits best.";
+  if (!isEmail(q.email)) errors.email = "Enter a valid email address.";
   const ok = Object.keys(errors).length === 0;
   const show = (k: string) => (tried ? errors[k] : undefined);
 
@@ -317,7 +367,7 @@ function QualifyView({ q, setQ, onBack, onNext, headingRef }: { q: Qualify; setQ
         <button type="button" className="dl-back" onClick={onBack}>← Back</button>
         <h1 ref={headingRef} tabIndex={-1} className="dl-h1 dl-h1--sm">{QUALIFY.title}</h1>
         <p className="dl-sub">{QUALIFY.sub}</p>
-        <form className="dl-card dl-form" onSubmit={(e) => { e.preventDefault(); setTried(true); if (ok) onNext(); }} noValidate>
+        <form className="dl-card dl-form" onSubmit={(e) => { e.preventDefault(); setTried(true); if (ok && !busy) onNext(); }} noValidate>
           <Q label={QUALIFY.q1} error={show("industry")}>
             <Radios name="q-industry" value={q.industry} onChange={(v) => setQ({ ...q, industry: v as QualifyIndustry })} options={QUALIFY_INDUSTRIES} />
           </Q>
@@ -333,7 +383,11 @@ function QualifyView({ q, setQ, onBack, onNext, headingRef }: { q: Qualify; setQ
           <Q label={QUALIFY.q5} error={show("rights")}>
             <Radios name="q-rights" value={q.rights} onChange={(v) => setQ({ ...q, rights: v as Qualify["rights"] })} options={QUALIFY.rights} />
           </Q>
-          <button type="submit" className="dl-btn dl-btn--primary dl-btn--block">{QUALIFY.cta}</button>
+          <Q label={QUALIFY.q6} hint={QUALIFY.q6Note} error={show("email")} id="q-email">
+            <Text id="q-email" type="email" value={q.email} onChange={(v) => setQ({ ...q, email: v })} autoComplete="email" inputMode="email" placeholder="you@company.com" />
+          </Q>
+          {serverError && <p className="dl-field__err" role="alert">{serverError}</p>}
+          <button type="submit" className="dl-btn dl-btn--primary dl-btn--block" disabled={busy}>{busy ? "Saving…" : QUALIFY.cta}</button>
         </form>
       </div>
     </section>
