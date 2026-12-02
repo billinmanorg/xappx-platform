@@ -74,7 +74,8 @@
 .dl-fine a:hover { text-decoration: underline; }
 .dl-hero__video { display: flex; justify-content: center; }
 .dl-video { width: min(100%, 340px); aspect-ratio: 9 / 16; display: block; object-fit: cover; background: #000; border-radius: var(--dl-r); border: 1px solid var(--dl-border-2); box-shadow: var(--dl-shadow); }
-@media (max-width: 900px) { .dl-hero__in { grid-template-columns: 1fr; } .dl-hero__video { order: -1; } .dl-hero__copy .dl-h1 { max-width: 22ch; } }
+/* Phones: headline first, video after it (a new visitor must read what this is before the poster). */
+@media (max-width: 900px) { .dl-hero__in { grid-template-columns: 1fr; } .dl-hero__video { order: 2; } .dl-hero__copy .dl-h1 { max-width: 22ch; } .dl-video { width: min(100%, 300px); } }
 
 /* estimator */
 .dl-calc { padding-block: clamp(40px, 6vw, 80px); background: var(--dl-bg-2); border-block: 1px solid var(--dl-border); scroll-margin-top: 80px; }
