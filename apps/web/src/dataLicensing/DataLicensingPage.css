@@ -68,6 +68,10 @@
 .dl-points b { color: var(--dl-ink); }
 .dl-jump { display: inline-block; margin-top: 24px; color: var(--dl-accent); font-weight: 600; text-decoration: none; }
 .dl-jump:hover { text-decoration: underline; }
+.dl-trust { margin-top: 18px; font-size: 0.88rem; color: var(--dl-muted); max-width: 52ch; }
+.dl-sub--tight { margin: -10px 0 18px; font-size: 0.95rem; }
+.dl-fine a { color: var(--dl-accent); text-decoration: none; }
+.dl-fine a:hover { text-decoration: underline; }
 .dl-hero__video { display: flex; justify-content: center; }
 .dl-video { width: min(100%, 340px); aspect-ratio: 9 / 16; display: block; object-fit: cover; background: #000; border-radius: var(--dl-r); border: 1px solid var(--dl-border-2); box-shadow: var(--dl-shadow); }
 @media (max-width: 900px) { .dl-hero__in { grid-template-columns: 1fr; } .dl-hero__video { order: -1; } .dl-hero__copy .dl-h1 { max-width: 22ch; } }

@@ -16,6 +16,7 @@ export const HERO = {
     { b: "You get paid — once.", t: "A one-time payment, often $100K to $5M, delivered to your business bank account." },
   ],
   jump: "↓ See what yours is worth",
+  trust: "A person at XAPPX reads every inquiry. Nothing is shared without your signed agreement, and you can stop at any step.",
   headerCta: "See what my data is worth",
 };
 
@@ -104,6 +105,7 @@ export const ESTIMATE = {
   ] as [string, string][],
   cta: "Looks like a fit — continue to full intake",
   ctaNote: "The intake form takes 30–45 minutes. You can save progress in your browser if you need to come back to it.",
+  talk: "Prefer to talk to a person first?",
 };
 
 /** Systems offered on the intake, in the reference's order: 8 common, then 20 more. */

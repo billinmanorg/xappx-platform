@@ -253,6 +253,7 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
               ))}
             </ol>
             <a className="dl-jump" href="#calc">{HERO.jump}</a>
+            <p className="dl-trust">{HERO.trust}</p>
           </div>
           <div className="dl-hero__video">
             <video
@@ -432,6 +433,7 @@ function EstimateView({ est, setEst, onBack, onNext, headingRef }: { est: Est; s
           </div>
           <button type="button" className="dl-btn dl-btn--primary dl-btn--block" onClick={onNext}>{ESTIMATE.cta}</button>
           <p className="dl-fine">{ESTIMATE.ctaNote}</p>
+          <p className="dl-fine">{ESTIMATE.talk} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
         </div>
       </div>
     </section>

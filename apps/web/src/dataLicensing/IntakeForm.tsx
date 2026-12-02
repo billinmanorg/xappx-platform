@@ -46,7 +46,7 @@ export function IntakeForm({ intake, setIntake, step, setStep, onSubmit, sending
           <div className="dl-card dl-receipt" role="status">
             <span className="dl-receipt__badge">✓</span>
             <h1 ref={headingRef} tabIndex={-1} className="dl-h1 dl-h1--sm">Intake received.</h1>
-            <p className="dl-sub">Thank you. {BRAND} will review the intake and reply to <b>{intake.contactEmail}</b>.</p>
+            <p className="dl-sub">Thank you. A person at {BRAND} will review the intake and reply to <b>{intake.contactEmail}</b>, usually within a few business days. Review and offer typically take 1–3 weeks.</p>
             <p>Your reference: <code className="dl-ref">{receipt.recordId}</code></p>
             <p className="dl-fine">Nothing on this site is binding. No files or logins were collected.</p>
             <a className="dl-btn dl-btn--ghost" href="/">Back to {BRAND}</a>
@@ -72,6 +72,7 @@ export function IntakeForm({ intake, setIntake, step, setStep, onSubmit, sending
           {STEP_LABELS.map((l, i) => <li key={l} className={i + 1 === step ? "is-on" : i + 1 < step ? "is-done" : ""}><span>{i + 1}</span>{l}</li>)}
         </ol>
         <p className="dl-stepline">Step {step} of 3 · {STEP_LABELS[step - 1]}</p>
+        {step === 1 && <p className="dl-sub dl-sub--tight">Only your company name and a contact email are required to submit. Everything else helps us price faster; leave blanks or come back later.</p>}
 
         {step === 1 && <Step1 intake={intake} set={set} err={err} setIntake={setIntake} />}
         {step === 2 && <Step2 intake={intake} setIntake={setIntake} err={err} />}

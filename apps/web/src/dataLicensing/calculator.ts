@@ -9,8 +9,9 @@
  * 40.25% above 132K, an industry multiplier (1.3 specialist, 1.25 real
  * estate), high ≈ 4*low, both rounded to the nearest $10K. The low and high
  * ends carry separately fitted constants (the reference's high end is not an
- * exact 4x). Fitted on 2026-12-02 to 213 sampled outputs, all reproduced
- * exactly; validated on a further out-of-sample run (see
+ * exact 4x). Fitted on 2026-12-02 to 1,189 sampled outputs, all reproduced
+ * exactly; a fresh 1,000-input run before this refit was 97.4% identical and
+ * the rest one $10K step off (see
  * scripts/parity-data-licensing.mjs). Above ~5,000 desk employees the
  * reference may still differ by a step.
  */
@@ -46,8 +47,8 @@ export interface EstimatorRules {
 
 /** Rules in force. Fitted to the reference endpoint on 2026-12-02 (see header). */
 export const RULES: EstimatorRules | null = {
-  version: "2026-12-02b",
-  source: "Fitted to 213 sampled outputs of the reference estimator, low and high ends separately (Bill's instruction, Dec 2, 2026)",
+  version: "2026-12-02c",
+  source: "Fitted to 1,189 sampled outputs of the reference estimator, low and high ends separately (Bill's instruction, Dec 2, 2026)",
   roundTo: 10_000,
   industryWeight: {
     legal: 1.3, finance: 1.3, accounting: 1.3, medical: 1.3,
@@ -63,8 +64,8 @@ export const RULES: EstimatorRules | null = {
       const raw = c.a + c.b * (i.desk + c.nw * i.nonDesk + c.k * i.years);
       return raw <= c.T ? raw : c.T + c.r * (raw - c.T);
     };
-    const low = seg({ a: 23_102.706, b: 3_231.760, T: 132_035.27, r: 0.404278754, k: 5.118562, nw: 0.099658 });
-    const high = 4 * seg({ a: 22_683.410, b: 3_237.008, T: 132_258.41, r: 0.403964574, k: 5.103134, nw: 0.100039 });
+    const low = seg({ a: 22_958.476, b: 3_209.797, T: 132_634.19, r: 0.407163727, k: 5.105123, nw: 0.099953 });
+    const high = 4 * seg({ a: 22_687.943, b: 3_236.192, T: 132_273.24, r: 0.404068244, k: 5.104201, nw: 0.1 });
     return { low: low * m, high: high * m };
   },
 };

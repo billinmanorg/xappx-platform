@@ -25,7 +25,7 @@ process.on("exit", () => rmSync(out, { recursive: true, force: true }));
 
 test("calculator: rules are in force and produce a range", () => {
   assert.ok(calc.RULES, "RULES must be set");
-  assert.equal(calc.RULES.version, "2026-12-02b");
+  assert.equal(calc.RULES.version, "2026-12-02c");
   const r = calc.estimate({ industry: "legal", desk: 30, nonDesk: 5, years: 5 });
   assert.deepEqual(r, { low: 210_000, high: 840_000 });
   assert.equal(calc.estimate({ industry: "legal", desk: 30, nonDesk: 5, years: 5 }, null), null);
