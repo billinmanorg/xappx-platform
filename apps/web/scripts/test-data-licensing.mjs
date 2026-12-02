@@ -25,7 +25,7 @@ process.on("exit", () => rmSync(out, { recursive: true, force: true }));
 
 test("calculator: rules are in force and produce a range", () => {
   assert.ok(calc.RULES, "RULES must be set");
-  assert.equal(calc.RULES.version, "2026-12-02");
+  assert.equal(calc.RULES.version, "2026-12-02b");
   const r = calc.estimate({ industry: "legal", desk: 30, nonDesk: 5, years: 5 });
   assert.deepEqual(r, { low: 210_000, high: 840_000 });
   assert.equal(calc.estimate({ industry: "legal", desk: 30, nonDesk: 5, years: 5 }, null), null);
@@ -140,7 +140,7 @@ const SAMPLES = [
   [124, 356, 9, "consulting", 360, 1430],
 ];
 
-test("calculator: reproduces the sampled reference outputs (exact for >= 95%, never more than one $10K step off)", () => {
+test("calculator: reproduces every sampled reference output exactly", () => {
   let exact = 0;
   for (const [desk, nonDesk, years, industry, lo, hi] of SAMPLES) {
     const r = calc.estimate({ industry, desk, nonDesk, years });
@@ -149,7 +149,7 @@ test("calculator: reproduces the sampled reference outputs (exact for >= 95%, ne
     assert.ok(dl <= 10_000 && dh <= 10_000, `off by more than one step: ${JSON.stringify([desk, nonDesk, years, industry, lo, hi])} -> ${r.low}/${r.high}`);
     if (dl === 0 && dh === 0) exact += 1;
   }
-  assert.ok(exact / SAMPLES.length >= 0.95, `exact matches ${exact}/${SAMPLES.length}`);
+  assert.equal(exact, SAMPLES.length, `exact matches ${exact}/${SAMPLES.length}`);
 });
 
 test("calculator: rounding and USD formatting match the reference style", () => {
