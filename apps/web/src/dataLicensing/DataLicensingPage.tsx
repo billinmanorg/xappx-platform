@@ -207,7 +207,8 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
       <header className="dl-top">
         <div className="dl-wrap dl-top__in">
           <a href="/" className="dl-top__brand" aria-label={`${BRAND} home`}><Logo height={36} /><span>Data Licensing</span></a>
-          <button type="button" className="dl-btn dl-btn--primary dl-btn--sm" onClick={() => go("qualify")}>{HERO.headerCta}</button>
+          {/* Bill (Dec 2): this button goes to the estimator card, not the qualifier. */}
+          <a className="dl-btn dl-btn--primary dl-btn--sm" href="#calc">{HERO.headerCta}</a>
         </div>
       </header>
       <main>
