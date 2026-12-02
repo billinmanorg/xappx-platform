@@ -21,6 +21,9 @@ p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 img, svg { display: block; max-width: 100%; }
 button { font: inherit; cursor: pointer; }
+/* Native <select> popups follow the dark theme (Bill, Dec 2: options were unreadable). */
+select { color-scheme: dark; }
+select option { background: var(--surface); color: var(--text); }
 [hidden] { display: none !important; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }

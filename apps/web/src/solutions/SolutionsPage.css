@@ -93,7 +93,7 @@
 .contact__field i { color: var(--text-faint); font-style: normal; }
 .contact__field input, .contact__field select, .contact__field textarea { font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--bg-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 11px 13px; }
 .contact__field input:focus, .contact__field select:focus, .contact__field textarea:focus { outline: none; border-color: var(--accent); }
-.contact__field select option { color: #111; }
+
 .contact__err { color: var(--error); font-size: var(--fs-xs); margin: 0; }
 .contact__done { background: var(--surface); border: 1px solid rgba(56, 211, 159, 0.4); border-radius: var(--r-lg); padding: 28px; }
 .contact__done h3 { margin: 0 0 8px; }

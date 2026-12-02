@@ -25,6 +25,8 @@ interface Qualify { industry: QualifyIndustry | ""; desk: string; years: string;
 /** Results estimator: industry is the qualifier's list, as on the reference. */
 interface Est { industry: QualifyIndustry; desk: number; nonDesk: number; years: number; seen: boolean }
 
+/** Reyda's XAPPY video on Data Licensing (Bill, Dec 2: "put the video here", split with the headline on the left). */
+const HERO_VIDEO = { src: "/videos/data-licensing-1.mp4", poster: "/videos/data-licensing-1.jpg" };
 const CALC_KEY = "xappx_dl_calc", QUAL_KEY = "xappx_dl_qualify", EST_KEY = "xappx_dl_estimate", INTAKE_KEY = "xappx_dl_intake";
 const DEFAULT_CALC: Calc = { industry: "small_business", desk: HOME_LIMITS.desk.default, nonDesk: HOME_LIMITS.nonDesk.default, years: HOME_LIMITS.years.default };
 const DEFAULT_QUALIFY: Qualify = { industry: "", desk: "", years: "", rights: "", done: false };
@@ -150,7 +152,7 @@ export function DataLicensingPage({ preview = false }: { preview?: boolean }) {
     <div className="dl-light">
       {preview && (
         <div className="dl-preview" role="status">
-          Private preview for {BRAND} review. The estimate rules are pending owner approval, so dollar ranges are not shown yet.
+          Private preview for {BRAND} review.
         </div>
       )}
       <header className="dl-top">
@@ -191,15 +193,24 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
     <>
       <section className="dl-hero">
         <div className="dl-wrap dl-hero__in">
-          <span className="dl-pill">{HERO.pill}</span>
-          <h1 className="dl-h1">{HERO.title}</h1>
-          <p className="dl-hero__body">{HERO.body}</p>
-          <ol className="dl-points">
-            {HERO.points.map((p, i) => (
-              <li key={p.b}><span className="dl-points__n">{i + 1}</span><p><b>{p.b}</b> {p.t}</p></li>
-            ))}
-          </ol>
-          <a className="dl-jump" href="#calc">{HERO.jump}</a>
+          <div className="dl-hero__copy">
+            <span className="dl-pill">{HERO.pill}</span>
+            <h1 className="dl-h1">{HERO.title}</h1>
+            <p className="dl-hero__body">{HERO.body}</p>
+            <ol className="dl-points">
+              {HERO.points.map((p, i) => (
+                <li key={p.b}><span className="dl-points__n">{i + 1}</span><p><b>{p.b}</b> {p.t}</p></li>
+              ))}
+            </ol>
+            <a className="dl-jump" href="#calc">{HERO.jump}</a>
+          </div>
+          <div className="dl-hero__video">
+            <video
+              className="dl-video" src={HERO_VIDEO.src} poster={HERO_VIDEO.poster}
+              controls playsInline preload="metadata"
+              aria-label="XAPPY explains Data Licensing"
+            />
+          </div>
         </div>
       </section>
 
