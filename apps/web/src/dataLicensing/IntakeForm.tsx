@@ -4,6 +4,7 @@ import {
   BRAND, SYSTEMS, DATA_TYPES, COUNT_UNITS, US_DOMICILED, OWNERSHIP_TYPES, STILL_OPERATING, OWNS_RECORDS, YES_NO_NOTES, SENSITIVE, AUTO_DELETE,
   WORKFORCE, SCOPE, CURRENCIES,
 } from "./data";
+import { NeverBox } from "./NeverBox";
 import { newSystem, totalsByUnit, validateStep1, validateStep2, validateSubmit, type Intake as Model, type SystemDetail } from "./intake";
 
 const STEP_TITLES = ["Which systems does the company use?", "Add system details", "Review inventory"] as const;
@@ -73,6 +74,7 @@ export function IntakeForm({ intake, setIntake, step, setStep, onSubmit, sending
         </ol>
         <p className="dl-stepline">Step {step} of 3 · {STEP_LABELS[step - 1]}</p>
         {step === 1 && <p className="dl-sub dl-sub--tight">Only your company name and a contact email are required to submit. Everything else helps us price faster; leave blanks or come back later.</p>}
+        {step === 1 && <NeverBox />}
 
         {step === 1 && <Step1 intake={intake} set={set} err={err} setIntake={setIntake} />}
         {step === 2 && <Step2 intake={intake} setIntake={setIntake} err={err} />}

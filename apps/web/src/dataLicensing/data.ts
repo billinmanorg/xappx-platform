@@ -7,7 +7,7 @@ export const CONTACT_EMAIL = "info.xappx@gmail.com";
 export const BRAND = "XAPPX";
 
 export const HERO = {
-  pill: "💡 How is this possible?",
+  pill: "How is this possible?",
   title: "AI companies will pay you — in cash — for a copy of your business data.",
   body: "AI needs real-world business data to train on: real emails, real deals, real workflows. Your company already produces this every single day. We help you sell a de-identified, filtered copy of your historical records — you keep the originals, you keep operating, nothing changes.",
   points: [
@@ -16,6 +16,8 @@ export const HERO = {
     { b: "You get paid — once.", t: "A one-time payment, often $100K to $5M, delivered to your business bank account." },
   ],
   jump: "↓ See what yours is worth",
+  who: "XAPPX is a Las Vegas software company that builds AI apps, AI twins and media for businesses. Data Licensing is one of our five services.",
+  whoLink: "About XAPPX",
   trust: "A person at XAPPX reads every inquiry. Nothing is shared without your signed agreement, and you can stop at any step.",
   headerCta: "See what my data is worth",
 };
@@ -33,23 +35,23 @@ export const ESTIMATOR = {
   rangeLabel: "ESTIMATED ONE-TIME RANGE",
   rangeNote: "Modeled estimate · rounded to the nearest $10K",
   cta: "See if we qualify →",
-  ctaNote: "Takes 60 seconds · no files, no logins",
+  ctaNote: "Takes 60 seconds · an email address, no files, no logins",
 };
 
 export const HOW = {
   title: "How it works",
   sub: "Three simple steps. Under a minute to find out.",
   steps: [
-    { icon: "🛡️", title: "Answer 5 quick questions", body: "Takes under a minute. We confirm the basics." },
-    { icon: "📄", title: "Review your offer", body: "We give you a formal number — no surprises." },
-    { icon: "💵", title: "Get paid", body: "We handle the de-identified data copy. Your records stay yours." },
+    { icon: "shield", title: "Answer 5 quick questions", body: "Takes under a minute. We confirm the basics." },
+    { icon: "doc", title: "Review your offer", body: "We give you a formal number — no surprises." },
+    { icon: "cash", title: "Get paid", body: "We handle the de-identified data copy. Your records stay yours." },
   ],
 };
 
 export const DATA = {
   title: "What data we buy",
   sub: "Six categories. Most companies already have five or six connected.",
-  tiles: [["📧", "Email"], ["📁", "Documents"], ["💬", "Chat"], ["📞", "Calls"], ["🤝", "CRM"], ["💰", "Billing"]] as [string, string][],
+  tiles: [["mail", "Email"], ["folder", "Documents"], ["chat", "Chat"], ["phone", "Calls"], ["handshake", "CRM"], ["coins", "Billing"]] as [string, string][],
 };
 
 export const FAQ: { q: string; a: string }[] = [
@@ -65,6 +67,20 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Who's behind this?", a: `${BRAND} Data Licensing is an ${BRAND} initiative. We partner with established data-licensing operators to source the right companies and make the process straightforward.` },
 ];
 
+/** Worked example beside the estimator (computed live from the rules, so it always matches the calculator). */
+export const EXAMPLE = { label: "a law firm with 30 desk staff, 5 field staff and 10 years of history", industry: "legal" as const, desk: 30, nonDesk: 5, years: 10 };
+
+/** Shown before the intake: what the inquiry never asks for. */
+export const NEVER = {
+  title: "What we never ask for",
+  items: [
+    { icon: "lock", text: "Passwords or logins to any system" },
+    { icon: "folder", text: "Files, exports or uploads" },
+    { icon: "user", text: "Customer or employee names" },
+    { icon: "bank", text: "Bank or payment details" },
+  ],
+};
+
 export const CLOSE = { title: "Ready to see if you qualify?", sub: "Takes under a minute.", cta: "Start now →" };
 export const FOOTER_NOTE = "Confidential. We never collect raw data at this stage.";
 
@@ -73,7 +89,7 @@ export const QUALIFY = {
   sub: "Five quick questions and your email. US-only right now.",
   q1: "1. What is your primary industry?",
   q2: "2. Country",
-  q2Value: "🇺🇸 United States",
+  q2Value: "United States",
   q2Note: "We're currently US-only.",
   q3: "3. How many full-time desk employees?",
   q3Note: "People who use your systems every day — email, chat, docs, CRM.",
@@ -86,7 +102,7 @@ export const QUALIFY = {
 };
 
 export const ESTIMATE = {
-  banner: "✅ You look like a great fit. Here's your estimated range.",
+  banner: "You look like a great fit. Here's your estimated range.",
   title: "Your preliminary estimate",
   sub: "This is a modeled range, not an offer. The intake form on the next step is what our partner prices against.",
   industry: "Industry",

@@ -4,7 +4,9 @@ import {
   estimate, formatUsd, clampInt, RULES, HOME_LIMITS, QUALIFY_LIMITS, RESULT_LIMITS, HOME_INDUSTRIES, QUALIFY_INDUSTRIES,
   type EstimateInputs, type HomeIndustry, type QualifyIndustry,
 } from "./calculator";
-import { BRAND, HERO, ESTIMATOR, HOW, DATA, FAQ, CLOSE, FOOTER_NOTE, QUALIFY, ESTIMATE, CONTACT_EMAIL, NOTICE_VERSION } from "./data";
+import { BRAND, HERO, ESTIMATOR, HOW, DATA, FAQ, CLOSE, FOOTER_NOTE, QUALIFY, ESTIMATE, EXAMPLE, CONTACT_EMAIL, NOTICE_VERSION } from "./data";
+import { Icon } from "./icons";
+import { NeverBox } from "./NeverBox";
 import { NumberSlider, Radios, Text } from "./fields";
 import { IntakeForm } from "./IntakeForm";
 import { emptyIntake, isEmail, toPayload, validateSubmit, type Intake as IntakeModel } from "./intake";
@@ -244,7 +246,7 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
       <section className="dl-hero">
         <div className="dl-wrap dl-hero__in">
           <div className="dl-hero__copy">
-            <span className="dl-pill">{HERO.pill}</span>
+            <span className="dl-pill"><Icon name="bulb" size={16} />{HERO.pill}</span>
             <h1 className="dl-h1">{HERO.title}</h1>
             <p className="dl-hero__body">{HERO.body}</p>
             <ol className="dl-points">
@@ -253,6 +255,7 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
               ))}
             </ol>
             <a className="dl-jump" href="#calc">{HERO.jump}</a>
+            <p className="dl-trust"><b>{HERO.who}</b> <a href="/">{HERO.whoLink} →</a></p>
             <p className="dl-trust">{HERO.trust}</p>
           </div>
           <div className="dl-hero__video">
@@ -270,7 +273,8 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
           <div className="dl-calc__copy">
             <h2 className="dl-h2">{ESTIMATOR.title}</h2>
             <p className="dl-sub">{ESTIMATOR.body}</p>
-            <ul className="dl-badges">{ESTIMATOR.badges.map((b) => <li key={b}>✓ {b}</li>)}</ul>
+            <ul className="dl-badges">{ESTIMATOR.badges.map((b) => <li key={b}><Icon name="check" size={14} /> {b}</li>)}</ul>
+            <ExampleLine />
           </div>
           <div className="dl-card dl-estimator" aria-label="Free estimate">
             <span className="dl-kicker">{ESTIMATOR.kicker}</span>
@@ -295,7 +299,7 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
           <p className="dl-sub dl-center">{HOW.sub}</p>
           <div className="dl-grid3">
             {HOW.steps.map((s) => (
-              <div className="dl-card dl-step-card" key={s.title}><span className="dl-emoji" aria-hidden="true">{s.icon}</span><h3 className="dl-h3">{s.title}</h3><p>{s.body}</p></div>
+              <div className="dl-card dl-step-card" key={s.title}><span className="dl-stepicon"><Icon name={s.icon} size={26} /></span><h3 className="dl-h3">{s.title}</h3><p>{s.body}</p></div>
             ))}
           </div>
         </div>
@@ -305,7 +309,7 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
         <div className="dl-wrap">
           <h2 className="dl-h2 dl-center">{DATA.title}</h2>
           <p className="dl-sub dl-center">{DATA.sub}</p>
-          <div className="dl-tiles">{DATA.tiles.map(([icon, label]) => <div className="dl-tile" key={label}><span aria-hidden="true">{icon}</span>{label}</div>)}</div>
+          <div className="dl-tiles">{DATA.tiles.map(([icon, label]) => <div className="dl-tile" key={label}><Icon name={icon} size={26} />{label}</div>)}</div>
         </div>
       </section>
 
@@ -334,6 +338,13 @@ function Landing({ calc, setCalc, range, onStart }: { calc: Calc; setCalc: (c: C
       </section>
     </>
   );
+}
+
+/** Item 5 of the fresh-eyes pass: one concrete example, computed from the live rules. */
+function ExampleLine() {
+  const r = estimate({ industry: EXAMPLE.industry, desk: EXAMPLE.desk, nonDesk: EXAMPLE.nonDesk, years: EXAMPLE.years });
+  if (!r) return null;
+  return <p className="dl-example">Example: {EXAMPLE.label} typically lands near <b>{formatUsd(r.low)} – {formatUsd(r.high)}</b>.</p>;
 }
 
 function RangeResult({ range, label, note }: { range: ReturnType<typeof estimate>; label: string; note: string }) {
@@ -415,7 +426,7 @@ function EstimateView({ est, setEst, onBack, onNext, headingRef }: { est: Est; s
     <section className="dl-section">
       <div className="dl-wrap dl-narrow">
         <button type="button" className="dl-back" onClick={onBack}>← Back</button>
-        <div className="dl-banner" role="status">{ESTIMATE.banner}</div>
+        <div className="dl-banner" role="status"><Icon name="check" size={18} /> {ESTIMATE.banner}</div>
         <h1 ref={headingRef} tabIndex={-1} className="dl-h1 dl-h1--sm">{ESTIMATE.title}</h1>
         <p className="dl-sub">{ESTIMATE.sub}</p>
         <div className="dl-card dl-form">
@@ -431,6 +442,7 @@ function EstimateView({ est, setEst, onBack, onNext, headingRef }: { est: Est; s
             <h3 className="dl-h3">{ESTIMATE.driversTitle}</h3>
             <ul>{ESTIMATE.drivers.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
           </div>
+          <NeverBox />
           <button type="button" className="dl-btn dl-btn--primary dl-btn--block" onClick={onNext}>{ESTIMATE.cta}</button>
           <p className="dl-fine">{ESTIMATE.ctaNote}</p>
           <p className="dl-fine">{ESTIMATE.talk} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
