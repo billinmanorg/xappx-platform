@@ -15,16 +15,16 @@ import "./TwinMediaPage.css";
  */
 const VIDEO = { src: "/videos/twin-media-1.mp4", poster: "/videos/twin-media-1.jpg", duration: 53 };
 
-interface VideoType { id: string; n: string; title: string; tagline: string; body: string; bestFor: string; format: string; at: number; end: number }
+interface VideoType { id: string; n: string; title: string; tagline: string; body: string; bestFor: string; format: string; at: number; end: number; thumb?: string }
 
 /** Segment start times (seconds) were read off the video's title cards. */
 const TYPES: VideoType[] = [
   { id: "story", n: "01", title: "Twin Story", tagline: "Your why, in your own words", body: "Your AI twin tells the story behind the business: how it started, what you learned, who you serve. Built from your script and your photos or footage.", bestFor: "Origin stories, lessons learned, client wins, behind the scenes", format: "Vertical or square · under 3 min", at: 9, end: 16 },
   { id: "reacts", n: "02", title: "AI Twin Reacts", tagline: "Your take on any clip or headline", body: "Send a clip or a headline and your twin reacts to it on camera, with your intro and outro, in your voice.", bestFor: "AI news, interviews, industry trends, hot topics", format: "Vertical 9:16 · under 3 min", at: 16, end: 22 },
   { id: "podcast", n: "03", title: "AI Podcast", tagline: "Episodes + highlight cuts", body: "A long-form conversation between an AI host and your twin, cut into full episodes and short highlights for social.", bestFor: "Expert talks, interviews, educational series", format: "Horizontal 16:9 · up to 30 min, plus shorts", at: 22, end: 27.5 },
-  { id: "explainer", n: "04", title: "AI Explainer", tagline: "Show how your product works", body: "Screen recordings and your twin's narration walk a customer through your product or process, step by step.", bestFor: "Product walkthroughs, tutorials, onboarding", format: "Vertical or horizontal · under 3 min", at: 27.5, end: 32 },
-  { id: "motion", n: "05", title: "Twin Motion", tagline: "Animate your character", body: "An animated character carries your message: XAPPY, a mascot, or a character made for your brand.", bestFor: "Skits, ads, storytelling, social content with a persona", format: "Vertical 9:16 · under 3 min", at: 32, end: 39.5 },
-  { id: "cinematic", n: "06", title: "Cinematic", tagline: "Launch with a 30-second trailer", body: "A cinematic trailer for a launch, a premiere or a brand moment, with your twin as the lead.", bestFor: "Product launches, event promos, brand films", format: "30-second trailer · vertical or horizontal", at: 40, end: 47 },
+  { id: "explainer", n: "04", title: "AI Explainer", tagline: "Show how your product works", body: "Screen recordings and your twin's narration walk a customer through your product or process, step by step.", bestFor: "Product walkthroughs, tutorials, onboarding", format: "Vertical or horizontal · under 3 min", at: 27.5, end: 32 , thumb: "/videos/twin-media-type-explainer.jpg"},
+  { id: "motion", n: "05", title: "Twin Motion", tagline: "Animate your character", body: "An animated character carries your message: XAPPY, a mascot, or a character made for your brand.", bestFor: "Skits, ads, storytelling, social content with a persona", format: "Vertical 9:16 · under 3 min", at: 32, end: 39.5 , thumb: "/videos/twin-media-type-motion.jpg"},
+  { id: "cinematic", n: "06", title: "Cinematic", tagline: "Launch with a 30-second trailer", body: "A cinematic trailer for a launch, a premiere or a brand moment, with your twin as the lead.", bestFor: "Product launches, event promos, brand films", format: "30-second trailer · vertical or horizontal", at: 40, end: 47 , thumb: "/videos/twin-media-type-cinematic.jpg"},
 ];
 
 export function TwinMediaPage() {
@@ -95,6 +95,12 @@ export function TwinMediaPage() {
             <motion.div className="tm__grid" variants={stagger(0.06)} initial="hidden" whileInView="show" viewport={inView}>
               {TYPES.map((t) => (
                 <motion.article className={"tm__card" + (current === t.id ? " is-playing" : "")} key={t.id} variants={fadeUp}>
+                  <button type="button" className={"tm__thumb" + (t.thumb ? "" : " tm__thumb--card")} onClick={() => play(t.at)} aria-label={`Play the ${t.title} clip`}>
+                    {t.thumb
+                      ? <img src={t.thumb} alt="" loading="lazy" width={540} height={960} />
+                      : <span className="tm__thumb-title">{t.title}</span>}
+                    <span className="tm__thumb-play" aria-hidden="true">▶</span>
+                  </button>
                   <div className="tm__card-head">
                     <span className="tm__card-n">{t.n}</span>
                     <button type="button" className="tm__play" onClick={() => play(t.at)} aria-label={`Play the ${t.title} clip`}>▶ Play clip</button>
